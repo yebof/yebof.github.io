@@ -108,9 +108,12 @@ contact_note: >
 # Analytics and search engine verification
 # -----------------------------------------------------------------------------
 
-# For Google Analytics, see https://support.google.com/analytics/answer/10447272?hl=en&ref_topic=14088998&sjid=5129943941510317771-SA#zippy=%2Cgoogle-sites
-# and follow the instructions for Google Sites. You will need to create a Google Analytics property and copy the Google tag ID.
-google_analytics:  # your Google Analytics measurement ID (format: G-XXXXXXXXXX)
+# One GA4 Web stream for GitHub Pages and both VPS hostnames. See docs/ga4-setup.md.
+google_analytics:  # Set the real G- measurement ID before enabling analytics below.
+google_analytics_hosts:
+  - yebof.github.io
+  - fengyebo.com
+  - www.fengyebo.com
 cronitor_analytics:  # cronitor RUM analytics site ID (format: XXXXXXXXX)
 
 # For Google Search Console, see https://support.google.com/webmasters/answer/9008080?hl=en#meta_tag_verification&zippy=%2Chtml-tag
