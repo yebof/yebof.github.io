@@ -5,8 +5,6 @@
       value: Yebo Feng
     - name: Email
       value: yebo.feng@ntu.edu.sg / fengyebo@gmail.com
-    - name: Languages
-      value: English, Chinese
 
 - title: Education
   type: time_table
@@ -14,31 +12,14 @@
     - title: Ph.D. in Computer Science
       institution: Department of Computer and Information Science, University of Oregon
       year: 2018 - 2023
-      description:
-        - "Adviser: Prof. Jun Li."
-        - title: Dissertation
-          contents:
-            - "Fine-grained, Content-agnostic Network Traffic Analysis for Malicious Activity Detection"
-        - "GPA: 3.99."
 
     - title: M.S. in Computer and Information Science
       institution: Department of Computer and Information Science, University of Oregon
       year: 2016 - 2018
-      description:
-        - "Adviser: Prof. Jun Li."
-        - title: Master Thesis
-          contents:
-            - "BotFlowMon: Identify Social Bot Traffic with NetFlow and Machine Learning"
-        - "GPA: 3.89."
 
     - title: B.E. in Computer Science and Technology
       institution: College of Information Engineering, Yangzhou University
       year: 2012 - 2016
-      description:
-        - "Adviser: Prof. Xiaohua Xu."
-        - title: Bachelor Thesis
-          contents:
-            - Clustering Algorithm Based on Density Sort and Valley Point Competition
 
 # - title: Experience
 #   type: time_table
