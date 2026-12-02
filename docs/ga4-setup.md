@@ -19,7 +19,7 @@
 三个域名的首页、publications、cv 均确认只包含一次本站统计初始化，并使用同一 ID。
 浏览器中三个首页均只加载一次 Google tag；原有 canonical 保持不变。
 测试访问会计入当天统计。尚未执行实际跨域链接跳转的身份连续性测试；直接分别访问
-两个域名不能证明访客已跨域合并。简历 PDF 尚未提供，因此没有测试简历下载按钮。
+两个域名不能证明访客已跨域合并。简历 PDF 入口已按站长要求移除，不作为待完成的统计项目。
 
 ## 创建与启用
 
@@ -47,7 +47,7 @@
 - 确认 Google tag 设置中的自动事件检测也允许文件下载。
 - 不再通过 GTM、另一段 gtag、GA4“创建事件”规则发送第二份 page_view 或 file_download。
 
-普通 `.pdf`（包括日后的简历 PDF）使用增强型衡量 `file_download`。
+普通论文 `.pdf` 使用增强型衡量 `file_download`。
 论文 PDF 按钮如果没有可识别后缀（例如 `https://arxiv.org/pdf/2611.31806`），
 才由本站代码补发一次同名事件，参数沿用 `file_extension`、`file_name`、
 `link_url`、`link_text`、`link_id`、`link_classes`。
@@ -57,8 +57,7 @@
 网页统计代码，也不会补计一次下载。外部 PDF 还可能有 `click`（出站）事件，
 它和 `file_download` 是不同指标，不能把两种事件相加当作下载次数。
 
-目前 `_pages/cv.md` 的 `cv_pdf` 为空，网站只有 `/cv/` 经历页面，尚无简历 PDF 下载按钮。
-提供简历后，放入 `assets/pdf/` 并设置 `cv_pdf: 文件名.pdf`，现有按钮自动支持统计。
+网站保留 `/cv/` 经历页面及其浏览统计；简历 PDF 下载入口和对应模板已移除。
 
 ### 跨域衡量
 
@@ -99,7 +98,7 @@ detection**：File downloads 开启，Page views on browser history change 关�
 | 来源 | 流量获取：Session source / medium、Session default channel group |
 | 国家 | 用户属性：Country |
 | 设备 | 技术详情：Device category、Browser、Operating system |
-| 论文/简历点击 | 事件名筛选 `file_download`，按 Link URL、File name、Link text、Hostname 查看 Event count |
+| 论文 PDF 点击 | 事件名筛选 `file_download`，按 Link URL、File name、Link text、Hostname 查看 Event count |
 
 用 Page path 聚合可合并镜像中的相同页面；用 Page location 或 Hostname + Page path 可区分站点。
 代码使用真实浏览器 URL，不把 canonical 或 `_config.yml` 的 site.url 当成 page_location。
@@ -117,7 +116,7 @@ detection**：File downloads 开启，Page views on browser history change 关�
    事件详情的 page_location。必要时用 Google Tag Assistant 启用调试后在 DebugView 核对。
    网络请求发出或返回成功，只证明发送链路，不能代替 GA4 实时报告的接收验证。
 4. 点击一篇本地 `.pdf` 和一篇无后缀 arXiv PDF，每次应只有一个 file_download；
-   填入简历 PDF 后再验证简历按钮。不要用脚本伪造正式访问数据。
+   不要用脚本伪造正式访问数据。
 5. 在两域之间通过实际跨域链接跳转，检查 `_gl` 和会话连续性。
    若当前页面没有跨域互链，单独输入两域地址不算跨域 linker 验证。
 6. 核对 VPS 同步已经完成；不变更域名、canonical、发布 workflow、VPS 同步脚本、Kuma。
