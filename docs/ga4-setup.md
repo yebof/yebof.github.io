@@ -2,9 +2,9 @@
 
 ## 当前状态
 
-接入代码已准备，等待站长提供真实的 `G-` Measurement ID。
-`google_analytics` 仍为空，`enable_google_analytics` 仍为 `false`，尚未发送数据。
-不能在提供 ID、启用部署和访问 GA4 实时报告之前声称验收完成。
+站长已提供 Measurement ID `G-47CLJB4P35`，源代码中已启用 GA4。
+三个 hostname 使用这一 ID；是否已在 Google 后台设置时区、跨域条件和增强型衡量，
+以及事件是否进入实时报告，需要在部署后分别核对，不能只凭源码配置认定验收完成。
 
 ## 创建与启用
 
