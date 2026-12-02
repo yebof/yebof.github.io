@@ -2,9 +2,24 @@
 
 ## 当前状态
 
-站长已提供 Measurement ID `G-47CLJB4P35`，源代码中已启用 GA4。
-三个 hostname 使用这一 ID；是否已在 Google 后台设置时区、跨域条件和增强型衡量，
-以及事件是否进入实时报告，需要在部署后分别核对，不能只凭源码配置认定验收完成。
+已部署并启用 Measurement ID `G-47CLJB4P35`，三个 hostname 共用同一 Web 数据流。
+2026-12-02 已在 Google 后台确认报告时区为 Singapore（UTC+8 / Asia/Singapore），
+发布三个域名的跨域配置，启用文件下载检测，并关闭浏览器历史变化触发的额外浏览事件。
+
+实测结果（真实浏览器操作，在 GA4 实时报告中核对）：
+
+| 测试 | 实时报告结果 |
+| --- | --- |
+| GitHub 首页 `?ga_verify=20261202-github` | 对应 page_location 的 page_view 为 1 |
+| VPS 首页 `?ga_verify=20261202-vps` | 对应 page_location 的 page_view 为 1 |
+| www 首页 `?ga_verify=20261202-www` | 对应 page_location 的 page_view 为 1 |
+| GitHub 论文页面点击本地 MIR PDF | `/assets/pdf/feng2026viberesearching.pdf` 的 file_download 为 1 |
+| VPS 论文页面点击无后缀 arXiv PDF | `/pdf/2611.31806` 的 file_download 为 1 |
+
+三个域名的首页、publications、cv 均确认只包含一次本站统计初始化，并使用同一 ID。
+浏览器中三个首页均只加载一次 Google tag；原有 canonical 保持不变。
+测试访问会计入当天统计。尚未执行实际跨域链接跳转的身份连续性测试；直接分别访问
+两个域名不能证明访客已跨域合并。简历 PDF 尚未提供，因此没有测试简历下载按钮。
 
 ## 创建与启用
 
@@ -53,6 +68,13 @@
 - `yebof.github.io`
 - `fengyebo.com`
 - `www.fengyebo.com`
+
+如果 Google tag 已自动升级为 Tag Manager 容器，入口为左侧 **Settings →
+Configure your domains**。保存后还需右上角 **Submit → Publish**，确认版本已上线。
+本次已发布 Version 2，包含三条域名规则和自动事件检测设置。
+升级提示不意味着必须再安装一段 GTM 代码；本站继续使用同一 Measurement ID 的 gtag，
+避免额外安装造成重复发送。自动事件检测入口为 **Settings → Manage automatic event
+detection**：File downloads 开启，Page views on browser history change 关闭。
 
 只填 hostname，不带协议或路径；不要填写整个 `github.io`。
 跨域设置通过 Google 后台配置，不在代码里另建 linker 配置。
