@@ -7,6 +7,10 @@
 "NSS-SocialSec 26":
   url: https://nsclab.org/nss2026/
 
+"APEN":
+  url: https://www.sciencedirect.com/journal/applied-energy
+  color: blue
+
 "CYSE":
   url: https://link.springer.com/journal/42400
   color: blue
