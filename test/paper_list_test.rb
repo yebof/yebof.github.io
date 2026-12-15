@@ -19,10 +19,13 @@ class PaperListTest < Minitest::Test
   def test_acceptance_then_online_publication
     assert_empty @list.rows(BibTeX.parse(article('new')))
     assert_empty @list.rows(BibTeX.parse(article('new', 'doi={10.48550/arXiv.1234.56789}')))
-    assert_empty @list.rows(BibTeX.parse(article('new', 'status={accepted}, doi={10.1234/test}')))
-    rows = @list.rows(BibTeX.parse(article('new', 'doi={10.1234/test}')))
-    assert_equal ['new'], rows.map { |paper| paper['key'] }
-    assert_equal 'A', rows.first['rank']
+    assert_empty @list.rows(BibTeX.parse(article('new', 'status={submitted}, doi={10.1234/test}')))
+    assert_empty @list.rows(BibTeX.parse(article('new', 'status={accepted}, type={poster}')))
+    %w[status={accepted} status={accepted},doi={10.1234/test} doi={10.1234/test}].each do |fields|
+      rows = @list.rows(BibTeX.parse(article('new', fields)))
+      assert_equal ['new'], rows.map { |paper| paper['key'] }
+      assert_equal 'A', rows.first['rank']
+    end
   end
 
   def test_date_order_with_ties_and_missing_months
@@ -44,6 +47,11 @@ class PaperListTest < Minitest::Test
     assert papers.fetch('qiao2025ccs')['first']
     refute papers.fetch('qiao2025ccs')['corresponding']
     assert papers.fetch('rao2026pdce')['corresponding']
+    %w[jia2026seeing xie2027vam wang2026flowcontrast].each do |key|
+      assert_equal 'A', papers.fetch(key)['rank']
+    end
+    assert papers.fetch('feng2026rulesteward')['first']
+    assert papers.fetch('wang2026unlocking')['corresponding']
     assert_equal 'B', papers.fetch('guo2025icws')['rank']
     assert_equal 'A', papers.fetch('wu2026cuttingfuse')['rank']
     assert_nil papers.fetch('li2025icdcsw')['rank']

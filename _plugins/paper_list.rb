@@ -33,30 +33,34 @@ class PaperList
     Date::ABBR_MONTHNAMES.index(text[0, 3].capitalize)
   end
 
-  def published?(entry, venue)
+  def eligible?(entry, venue, year, month)
     return false if venue.empty? || "#{venue} #{entry[:abbr]}".match?(PREPRINT)
     return false if "#{entry[:title]} #{venue} #{entry[:abbr]} #{entry[:note]} #{entry[:type]}".match?(/\bposters?\b/i)
-    return false if "#{entry[:status]} #{entry[:note]}".match?(/\b(accepted|forthcoming|to appear|in press|under review|submitted)\b/i)
+    status = entry[:status].to_s.strip.downcase
+    return false if status.match?(/\b(under review|submitted|withdrawn|rejected|preprint|draft)\b/)
+
+    # An accepted paper can have a future conference year and no DOI yet.
+    return true if status.match?(/\A(accepted|forthcoming|to appear|in press|published)\z/)
+    note = entry[:note].to_s
+    return false if note.match?(/\b(under review|submitted|withdrawn|rejected)\b/i)
+    return true if note.match?(/\A\s*(accepted|forthcoming|to appear|in press)\b/i)
+    return false if Date.new(year, month || 1) > @today
 
     # A conference date or a preprint alone does not establish publication.
     doi = entry[:doi].to_s
     return true if doi.start_with?('10.') && !doi.match?(PREPRINT)
 
     return true if %i[html url].any? { |field| entry[field].to_s.match?(PUBLICATION_LINK) && !entry[field].to_s.match?(PREPRINT) }
-    return true if %i[pages volume].any? { |field| !entry[field].to_s.strip.empty? }
-
-    entry[:status].to_s.downcase == 'published'
+    %i[pages volume].any? { |field| !entry[field].to_s.strip.empty? }
   end
 
   def paper(entry)
     return unless VENUES.key?(entry.type)
 
     venue = entry[VENUES.fetch(entry.type)].to_s.strip
-    return unless published?(entry, venue)
-
     year = entry[:year].to_s.to_i
     month = month_of(entry)
-    return unless year.positive? && Date.new(year, month || 1) <= @today
+    return unless year.positive? && eligible?(entry, venue, year, month)
 
     abbr = entry[:abbr].to_s.sub(/\s+(?:20)?\d{2}(?:\s+BestPaper)?\z/i, '')
     ranks = @settings.fetch('ranks').fetch(entry.type.to_s)
@@ -83,7 +87,7 @@ class PaperList
 end
 
 module PaperListFilter
-  def published_papers(settings)
+  def listed_papers(settings)
     site = @context.registers[:site]
     scholar = site.config.fetch('scholar')
     path = File.join(site.source, scholar.fetch('source'), scholar.fetch('bibliography'))

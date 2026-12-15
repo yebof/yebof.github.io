@@ -7,37 +7,36 @@ sitemap: false
 unlisted: true
 stylesheet: /assets/css/paperlist.css
 ---
-{% assign papers = site.data.paper_list | published_papers %}
+{% assign papers = site.data.paper_list | listed_papers %}
 <main class="paper-list">
   <h1>Paper list</h1>
-  <p>Published journal and conference papers, including online-first articles.</p>
+  <p>Published and accepted journal and conference papers.</p>
   <div class="paper-stats" role="group" aria-label="Filter papers by CCF rating or author role">
     <button type="button" data-filter="all" aria-pressed="true">All papers<strong>{{ papers | size }}</strong></button>
     {% assign grades = "A,B,C" | split: "," %}
     {% for grade in grades %}
-      <button type="button" data-filter="{{ grade }}" aria-pressed="false">CCF {{ grade }}<strong>{{ papers | where: 'rank', grade | size }}</strong></button>
+      <button type="button" data-group="grade" data-filter="{{ grade }}" aria-pressed="false">CCF {{ grade }}<strong>{{ papers | where: 'rank', grade | size }}</strong></button>
     {% endfor %}
-    <button type="button" data-filter="first" aria-pressed="false">First / co-first<strong>{{ papers | where: 'first', true | size }}</strong></button>
-    <button type="button" data-filter="corresponding" aria-pressed="false">Corresponding<strong>{{ papers | where: 'corresponding', true | size }}</strong></button>
+    <button type="button" data-group="role" data-filter="first" aria-pressed="false">First / co-first<strong>{{ papers | where: 'first', true | size }}</strong></button>
+    <button type="button" data-group="role" data-filter="corresponding" aria-pressed="false">Corresponding<strong>{{ papers | where: 'corresponding', true | size }}</strong></button>
   </div>
-  <p class="paper-note">Author roles refer to {{ site.first_name }} {{ site.last_name }} and can overlap.
-    Grades follow the venue in the <a href="{{ site.data.paper_list.directory }}">2026 CCF directory</a>. A dash indicates no grade.</p>
+  <p class="paper-note">Select one or more CCF grades and author roles to filter the list. Select All papers to reset.</p>
 
   <div class="paper-tools">
     <input type="search" aria-label="Search papers" placeholder="Search title, author, venue or year">
     <span role="status" aria-live="polite">{{ papers | size }} papers</span>
-    <select aria-label="Sort by publication date">
-      <option value="asc">Oldest first</option>
+    <select aria-label="Sort by date">
       <option value="desc">Newest first</option>
+      <option value="asc">Oldest first</option>
     </select>
   </div>
   <div class="paper-row paper-labels" aria-hidden="true">
     <span>No.</span><span>Date</span><span>Paper</span><span>Venue</span><span>CCF</span>
   </div>
   <ol>
-    {% for paper in papers %}
+    {% for paper in papers reversed %}
       <li class="paper-row" data-tags="{{ paper.rank }}{% if paper.first %} first{% endif %}{% if paper.corresponding %} corresponding{% endif %}">
-        <span class="paper-number">#{{ forloop.index }}</span>
+        <span class="paper-number">#{{ forloop.rindex }}</span>
         <span class="paper-date">{{ paper.date }}</span>
         <div class="paper-info">
           <div class="paper-title">
@@ -57,6 +56,8 @@ stylesheet: /assets/css/paperlist.css
     {% endfor %}
   </ol>
   <p class="paper-empty" hidden>No papers match. Try another search or select All papers.</p>
-  <p class="paper-note">Numbers follow publication dates. Papers with only a year appear last in that year. Ties are ordered by citation key.</p>
+  <p class="paper-note">Author roles refer to {{ site.first_name }} {{ site.last_name }} and can overlap.
+    Grades follow the venue in the <a href="{{ site.data.paper_list.directory }}">2026 CCF directory</a>. A dash indicates no grade.</p>
+  <p class="paper-note">Numbers follow publication dates or scheduled venue dates for accepted papers. Papers with only a year appear last in that year. Ties are ordered by citation key.</p>
 </main>
 <script defer src="{{ '/assets/js/paperlist.js' | relative_url | bust_file_cache }}"></script>
