@@ -1,0 +1,51 @@
+require 'minitest/autorun'
+require 'yaml'
+require_relative '../_plugins/paper_list'
+
+class PaperListTest < Minitest::Test
+  ROOT = File.expand_path('..', __dir__)
+  SETTINGS = YAML.load_file(File.join(ROOT, '_data/paper_list.yml'))
+  SCHOLAR = { 'first_name' => ['Yebo'], 'last_name' => ['Feng'] }.freeze
+
+  def setup
+    @list = PaperList.new(SETTINGS, SCHOLAR, Date.new(2026, 12, 15))
+  end
+
+  def article(key, fields = '')
+    "@article{#{key}, author={Feng, Yebo}, title={Test}, abbr={TDSC}, " \
+      "journal={IEEE Transactions on Dependable and Secure Computing}, year={2026}, #{fields}}"
+  end
+
+  def test_acceptance_then_online_publication
+    assert_empty @list.rows(BibTeX.parse(article('new')))
+    assert_empty @list.rows(BibTeX.parse(article('new', 'doi={10.48550/arXiv.1234.56789}')))
+    assert_empty @list.rows(BibTeX.parse(article('new', 'status={accepted}, doi={10.1234/test}')))
+    rows = @list.rows(BibTeX.parse(article('new', 'doi={10.1234/test}')))
+    assert_equal ['new'], rows.map { |paper| paper['key'] }
+    assert_equal 'A', rows.first['rank']
+  end
+
+  def test_date_order_with_ties_and_missing_months
+    bib = BibTeX.parse([article('unknown', 'volume={3}'), article('fall', 'pages={1-5}, month={October}'),
+                        article('beta', 'pages={6-8}, month={2}'), article('alpha', 'volume={1}, month=feb')].join("\n"))
+    assert_equal %w[alpha beta fall unknown], @list.rows(bib).map { |paper| paper['key'] }
+  end
+
+  def test_site_bibliography
+    bib = BibTeX.open(File.join(ROOT, '_bibliography/papers.bib'))
+    rows = @list.rows(bib)
+    papers = rows.map { |paper| [paper['key'], paper] }.to_h
+    assert_equal rows.size, papers.size
+    %w[feng2020crypto feng2020pam feng2018botflowmon feng2023fine].each do |key|
+      refute papers.key?(key)
+    end
+    refute rows.any? { |paper| paper['abbr'] =~ /arxiv|ssrn/i }
+    assert papers.fetch('qiao2025ccs')['co_first']
+    assert papers.fetch('qiao2025ccs')['first']
+    refute papers.fetch('qiao2025ccs')['corresponding']
+    assert papers.fetch('rao2026pdce')['corresponding']
+    assert_equal 'B', papers.fetch('guo2025icws')['rank']
+    assert_equal 'A', papers.fetch('wu2026cuttingfuse')['rank']
+    assert_nil papers.fetch('li2025icdcsw')['rank']
+  end
+end

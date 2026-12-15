@@ -1,0 +1,44 @@
+# CCF 7th edition. Use the site's abbr without year or award suffix.
+directory: https://www.ccf.org.cn/Academic_Evaluation/By_category/2026-03-31/870181.shtml
+ranks:
+  article:
+    A: [TPDS, TDSC, TIFS, TMC, JSAC, TOSEM, TSC, TKDE, SCIS]
+    B: [JSA, TOIT, COMNET, CYSE, BCRA]
+    C: [FGCS, TNSM, IoTJ]
+  inproceedings:
+    A: [CCS, USENIX SEC, NDSS, FSE, ASE, ICSE, ISSTA, NeurIPS, ACL, WWW]
+    B: [IWQoS, RAID, ICWS]
+    C: [GLOBECOM, ASIACCS, ACISP, FC, PAM]
+
+# Missing months from publisher records and issue dates. BibTeX takes priority.
+months:
+  luo2026www: 4
+  arora2026defirisk: 5
+  li2026acisp: 7
+  sun2026tifs: 3
+  wu2026cybersecurity: 4
+  li2026tmc: 6
+  feng2025tdsc: 12
+  wuyan2025tdsc: 12
+  jia2025tifs: 11
+  qiaowei2025tifs: 10
+  li2025dspp: 10
+  ERINLE2025CN: 12
+  li2025tkde: 12
+  li2025jsa: 11
+  qiao2025ccs: 11
+  wu2025tifs: 8
+  sun2025tifs: 7
+  LI2025FGCS: 8
+  guo2025icws: 7
+  li2025icdcsw: 7
+  gu2025tmc: 10
+  luo2025piercing: 4 # FC 2025 conference date, https://fc25.ifca.ai/
+  xu2025autogov: 5
+  feng2024fgta: 12
+  fi17010007: 1
+  yield2022xu: 3
+  feng2022ubri: 11
+  "9908579": 11
+  feng2021botflowmon: 9
+  "10.1007/978-3-030-59621-7_6": 10

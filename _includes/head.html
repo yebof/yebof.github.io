@@ -1,5 +1,9 @@
     <!-- Metadata, OpenGraph and Schema.org -->
     {% include metadata.html %}
+    {% if page.unlisted %}
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="referrer" content="no-referrer">
+    {% endif %}
 
     <!-- Bootstrap & MDB -->
     <link rel="stylesheet" href="{{ '/assets/css/bootstrap.min.css' | relative_url | bust_file_cache }}">
@@ -33,6 +37,9 @@
     <link rel="shortcut icon" href="{{ site.icon | prepend: '/assets/img/' | relative_url | bust_file_cache}}"/>
     {% endif %}
     <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url | bust_css_cache }}">
+    {% if page.stylesheet %}
+    <link rel="stylesheet" href="{{ page.stylesheet | relative_url | bust_file_cache }}">
+    {% endif %}
     <link rel="canonical" href="{{ page.url | replace:'index.html','' | absolute_url }}">
 
     <!-- Dark Mode -->
