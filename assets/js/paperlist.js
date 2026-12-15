@@ -13,15 +13,27 @@
   const selected = { grade: new Set(), role: new Set(), CORE: new Set(), WoS: new Set(), CAS: new Set(), JCR: new Set() };
   const extraLabel = root.querySelector('.venue-filters summary span');
   const defaultLabel = extraLabel.textContent;
+  const resultCount = root.querySelector('.paper-count strong');
+  const criteria = root.querySelector('.paper-criteria');
+  const hint = criteria.textContent;
+  const reset = root.querySelector('.paper-reset');
+
+  function filterLabel(tag) {
+    if (tag === 'first') return 'First / co-first';
+    if (tag === 'corresponding') return 'Corresponding';
+    if (selected.grade.has(tag)) return 'CCF ' + tag;
+    return tag.replace(/-/g, ' ');
+  }
 
   function update() {
-    const terms = search.value.toLowerCase().trim().split(/\s+/);
+    const query = search.value.trim();
+    const terms = query.toLowerCase().split(/\s+/);
     const groups = Object.values(selected).filter(group => group.size);
     const extra = ['CORE', ...journalGroups].flatMap(name => Array.from(selected[name]));
-    extraLabel.textContent = extra.length ? extra.map(tag => tag.replace(/-/g, ' ')).join(' · ') : defaultLabel;
+    extraLabel.textContent = extra.length ? extra.map(filterLabel).join(' · ') : defaultLabel;
     buttons.forEach(button => {
       const { group, filter } = button.dataset;
-      const active = filter === 'all' ? !groups.length && !search.value.trim() : selected[group].has(filter);
+      const active = filter === 'all' ? !groups.length && !query : selected[group].has(filter);
       button.setAttribute('aria-pressed', active);
     });
     let count = 0;
@@ -31,22 +43,32 @@
       row.hidden = !matches;
       if (matches) count++;
     }
-    root.querySelector('[role="status"]').textContent = count + ' of ' + rows.length + ' papers';
+    const labels = groups.map(group => {
+      const names = Array.from(group, filterLabel).join(' or ');
+      return group.size > 1 ? '(' + names + ')' : names;
+    });
+    if (query) labels.push('“' + query + '”');
+    resultCount.textContent = count;
+    criteria.textContent = labels.join(' + ') || hint;
+    reset.hidden = !labels.length;
     root.querySelector('.paper-empty').hidden = count !== 0;
   }
 
+  function clearFilters() {
+    Object.values(selected).forEach(values => values.clear());
+    search.value = '';
+    update();
+  }
+
+  reset.addEventListener('click', clearFilters);
   buttons.forEach(button => button.addEventListener('click', () => {
     const { group, filter } = button.dataset;
-    if (filter === 'all') {
-      Object.values(selected).forEach(values => values.clear());
-      search.value = '';
-    } else {
-      if (group === 'CORE') journalGroups.forEach(name => selected[name].clear());
-      if (journalGroups.includes(group)) selected.CORE.clear();
-      const values = selected[group];
-      if (values.has(filter)) values.delete(filter);
-      else values.add(filter);
-    }
+    if (filter === 'all') return clearFilters();
+    if (group === 'CORE') journalGroups.forEach(name => selected[name].clear());
+    if (journalGroups.includes(group)) selected.CORE.clear();
+    const values = selected[group];
+    if (values.has(filter)) values.delete(filter);
+    else values.add(filter);
     update();
   }));
   search.addEventListener('input', update);

@@ -37,11 +37,16 @@ stylesheet: /assets/css/paperlist.css
     {% endfor %}
     <p class="paper-note">CORE filters conferences. WoS, CAS and JCR filter journals. Selecting one type clears the other type’s filters.</p>
   </details>
-  <p class="paper-note">Combine grades and author roles. Select All papers to reset.</p>
+  <div class="paper-results">
+    <div role="status" aria-live="polite" aria-atomic="true">
+      <span class="paper-count"><strong>{{ papers | size }}</strong> of {{ papers | size }} papers</span>
+      <span class="paper-criteria">Combine grades and author roles to filter papers.</span>
+    </div>
+    <button type="button" class="paper-reset" hidden>Clear filters</button>
+  </div>
 
   <div class="paper-tools">
     <input type="search" aria-label="Search papers" placeholder="Search title, author, venue or year">
-    <span role="status" aria-live="polite">{{ papers | size }} papers</span>
     <select aria-label="Sort by date">
       <option value="desc">Newest first</option>
       <option value="asc">Oldest first</option>
