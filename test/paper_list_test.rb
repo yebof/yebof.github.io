@@ -116,21 +116,22 @@ class PaperListTest < Minitest::Test
     rows = PaperList.new(SETTINGS, SCHOLAR, Date.new(2026, 12, 15), venues).rows(bib)
     filters = Object.new.extend(PaperListFilter)
     assert_equal 1, rows.size
-    assert_equal %w[Type-Conference CORE-B CORE-A], filters.venue_tags(rows.first).split
+    assert_equal %w[Type-Conference Year-2026 CORE-B CORE-A], filters.venue_tags(rows.first).split
     assert_equal [['A', 1], ['B', 1]], filters.venue_filters(rows).find { |g| g['name'] == 'CORE' }['options']
   end
 
   def test_conference_sources_and_wos_order
     rows = [
-      { 'kind' => 'Journal', 'journal' => { 'index' => 'ESCI' } },
+      { 'kind' => 'Journal', 'year' => 2025, 'journal' => { 'index' => 'ESCI' } },
       { 'kind' => 'Journal', 'core' => [{ 'rank' => 'A' }], 'journal' => { 'index' => 'SCIE', 'cas' => 2, 'jcr' => %w[Q1 Q2] } },
-      { 'ei_match' => 'Series only' },
-      { 'kind' => 'Conference', 'ei_match' => 'Proceedings', 'core' => [{ 'rank' => 'A' }] },
-      { 'ei_match' => 'Proceedings' }
+      { 'year' => 2021, 'ei_match' => 'Series only' },
+      { 'kind' => 'Conference', 'year' => 2027, 'ei_match' => 'Proceedings', 'core' => [{ 'rank' => 'A' }] },
+      { 'year' => 2025, 'ei_match' => 'Proceedings' }
     ]
     groups = Object.new.extend(PaperListFilter).venue_filters(rows)
     options = groups.map { |g| [g['name'], g['options']] }.to_h
-    assert_equal %w[Type CORE CAS JCR WoS EI], options.keys
+    assert_equal %w[Type Year CORE CAS JCR WoS EI], options.keys
+    assert_equal [[2027, 1], [2025, 2], [2021, 1]], options['Year']
     assert_equal [['A', 2]], options['CORE']
     assert_equal [['SCIE', 1], ['ESCI', 1]], options['WoS']
     assert_equal [['Proceedings', 2], ['Series only', 1]], options['EI']

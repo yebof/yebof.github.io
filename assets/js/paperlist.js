@@ -30,7 +30,7 @@
   function filterLabel(tag) {
     if (tag === 'first') return 'First / co-first';
     if (tag === 'corresponding') return 'Corresponding';
-    if (tag.startsWith('Type-')) return tag.slice(5);
+    if (tag.startsWith('Type-') || tag.startsWith('Year-')) return tag.slice(5);
     if (/^[ABC]$/.test(tag)) return 'CCF ' + tag;
     return tag.replace(/-/g, ' ');
   }

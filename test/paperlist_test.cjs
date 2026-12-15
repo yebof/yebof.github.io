@@ -11,6 +11,7 @@ function paperList(order = 'desc', extraRows = []) {
   });
   const groups = {
     grade: ['A', 'B'], role: ['first', 'corresponding'], Type: ['Type-Conference', 'Type-Journal'],
+    Year: ['Year-2026', 'Year-2025', 'Year-2024', 'Year-2023', 'Year-2020'],
     CORE: ['CORE-A*', 'CORE-A', 'CORE-B'],
     CAS: ['CAS-1', 'CAS-2'], JCR: ['JCR-Q1', 'JCR-Q2'], WoS: ['WoS-SCIE', 'WoS-ESCI'],
     EI: ['EI-Proceedings', 'EI-Series-only']
@@ -27,7 +28,10 @@ function paperList(order = 'desc', extraRows = []) {
     ['MIR', 'B first Type-Journal CAS-2 JCR-Q1 WoS-ESCI', 'New insights 2025'],
     ['ASE', 'A Type-Conference CORE-A* EI-Proceedings', 'Methods 2024'],
     ['RAID', 'B corresponding Type-Conference CORE-A EI-Series-only', 'Measurement 2023']
-  ].map(([abbr, tags, title]) => ({ dataset: { abbr, tags, year: title.slice(-4) }, textContent: title + ' ' + abbr + ' CCF ' + tags.replaceAll('-', ' ') }));
+  ].map(([abbr, tags, title]) => {
+    const year = title.slice(-4);
+    return { dataset: { abbr, tags: tags + ' Year-' + year, year }, textContent: title + ' ' + abbr + ' CCF ' + tags.replaceAll('-', ' ') };
+  });
   rows.push(...extraRows);
   const count = {}, criteria = { textContent: 'Hint' }, reset = control(), input = control({ value: '' });
   const summary = { textContent: 'More filters' }, empty = {}, select = control({ value: order });
@@ -54,6 +58,26 @@ function paperList(order = 'desc', extraRows = []) {
     sort(value) { select.value = value; select.change(); }
   };
 }
+
+test('year filters combine publication years with grades and roles across sort and reset', () => {
+  const { click, expectRows, sort, reset, criteria, summary } = paperList('desc', [
+    { dataset: { abbr: 'IWQoS', year: '2020', tags: 'B first Type-Conference Year-2020' }, textContent: 'IWQoS 2020' }
+  ]);
+  click('Year-2020');
+  expectRows('IWQoS'); // TOIT has an archived 2020 rating but was published in 2026.
+  click('Year-2020', 'Year-2026', 'Year-2025');
+  expectRows('TOIT', 'MIR');
+  assert.equal(summary.textContent, '2026 · 2025');
+  sort('asc');
+  expectRows('MIR', 'TOIT');
+  click('A', 'first');
+  expectRows('TOIT');
+  assert.equal(criteria.textContent, 'CCF A + First / co-first + (2026 or 2025)');
+  click('Year-2026');
+  expectRows();
+  reset.click();
+  expectRows('IWQoS', 'RAID', 'ASE', 'MIR', 'TOIT');
+});
 
 test('joint conference aliases and member ratings select the same paper once', () => {
   const { search, click, expectRows, buttons } = paperList('desc', [

@@ -115,7 +115,6 @@ class PaperList
     link ||= "https://doi.org/#{entry[:doi]}" if entry[:doi] && !entry[:doi].to_s.match?(PREPRINT)
     {
       'key' => entry.key, 'year' => year, 'month' => month,
-      'date' => [Date::ABBR_MONTHNAMES[month || 0], year].compact.join(' '),
       'title' => entry[:title].to_s.delete('{}').gsub('\&', '&').strip, 'link' => link,
       'venue' => venue_name(venue, abbr), 'venue_key' => venue_key, 'abbr' => abbr, 'rank' => rank,
       'kind' => entry.type == :article ? 'Journal' : 'Conference',
@@ -136,6 +135,7 @@ module PaperListFilter
   def venue_labels(paper)
     {
       'Type' => paper['kind'],
+      'Year' => paper['year'],
       'CORE' => Array(paper['core']).map { |rating| rating['rank'] },
       'CAS' => paper.dig('journal', 'cas'),
       'JCR' => paper.dig('journal', 'jcr'),
@@ -161,6 +161,7 @@ module PaperListFilter
       counts = values.group_by(&:itself).transform_values(&:size)
       preferred = FILTER_ORDER.fetch(name, [])
       order = (preferred & counts.keys) + (counts.keys - preferred).sort
+      order.reverse! if name == 'Year'
       { 'name' => name, 'options' => order.map { |value| [value, counts[value]] } }
     end.reject { |group| group['options'].empty? }
   end

@@ -6,7 +6,7 @@
   margin-bottom: 3rem;
 }
 .paper-list h1 { font-size: 2.1rem; font-weight: 500; margin-bottom: .25rem; }
-.paper-list p, .paper-authors, .paper-number, .paper-date, .paper-labels {
+.paper-list p, .paper-authors, .paper-number, .paper-year, .paper-labels {
   color: var(--muted);
 }
 .paper-list [hidden] { display: none; }
@@ -49,8 +49,8 @@
 .venue-filters summary { cursor: pointer; font-weight: 500; padding: .35rem 0; }
 .venue-filters summary span { margin-left: .5rem; color: var(--muted); font-weight: 400; }
 .venue-filters[open] { padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
-.venue-filters [role="group"] { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .55rem 0; }
-.venue-filters strong { width: 3rem; font-weight: 500; }
+.venue-filters [role="group"] { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .55rem 0; padding-left: 3.4rem; }
+.venue-filters strong { width: 3rem; margin-left: -3.4rem; font-weight: 500; }
 .paper-list .venue-filters button { padding: .3rem .65rem; font-size: .85rem; }
 .venue-filters button span { font-weight: 500; margin-left: .5rem; }
 .venue-filters p { margin: .8rem 0 0; }
@@ -87,7 +87,7 @@
 .paper-list ol { list-style: none; padding: 0; }
 .paper-row {
   display: grid;
-  grid-template-columns: 2.4rem 5rem minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-columns: 2.4rem 3rem minmax(0, 1.45fr) minmax(0, 1fr);
   gap: 1.25rem;
   align-items: baseline;
   padding: 1.15rem 0;
@@ -167,8 +167,6 @@ html[data-theme="dark"] .paper-ranks a {
   .paper-results { align-items: flex-start; gap: .5rem; padding: .6rem; }
   .paper-criteria { flex-basis: 100%; font-size: .8rem; }
   .venue-filters summary span { display: block; margin: .2rem 0 0; }
-  .venue-filters [role="group"] { padding-left: 3.3rem; }
-  .venue-filters strong { margin-left: -3.3rem; width: 2.9rem; }
   .paper-list button { padding: .65rem .4rem; font-size: .76rem; }
   .paper-list button strong { font-size: 1.55rem; }
   .paper-tools { flex-wrap: wrap; gap: .6rem; justify-content: space-between; margin-top: 1.25rem; }

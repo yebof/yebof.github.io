@@ -36,7 +36,7 @@ stylesheet: /assets/css/paperlist.css
     <p class="paper-note">CORE includes <a href="https://portal.core.edu.au/conf-ranks/?source=ICORE2026">ICORE 2026 conferences</a> and
       <a href="https://portal.core.edu.au/jnl-ranks/">CORE 2020 journals</a> (final edition). Choose a type to view them separately.
       Joint conferences combine their members’ CORE ratings. Each paper counts once in the results.</p>
-    <p class="paper-note">Select multiple grades in a group to match any of them. Papers must match every selected group.
+    <p class="paper-note">Select multiple years or grades within a group to match any of them. Papers must match every selected group.
       EI applies to conferences. CAS, JCR and WoS apply to journals. Switching types clears incompatible filters.</p>
     <p class="paper-note">EI matches the specific proceedings or only the publication series in the
       <a href="{{ site.data.paper_list.ei_directory }}">Compendex source list</a> (August 2026). Neither match confirms individual paper indexing.</p>
@@ -44,20 +44,20 @@ stylesheet: /assets/css/paperlist.css
   <div class="paper-results">
     <div role="status" aria-live="polite" aria-atomic="true">
       <span class="paper-count"><strong>{{ papers | size }}</strong> of {{ papers | size }} papers</span>
-      <span class="paper-criteria">Combine grades and author roles to filter papers.</span>
+      <span class="paper-criteria">Combine years, grades and author roles to filter papers.</span>
     </div>
     <button type="button" class="paper-reset" hidden>Clear filters</button>
   </div>
 
   <div class="paper-tools">
     <input type="search" aria-label="Search papers" placeholder="Search title, author, venue, rating or year">
-    <select aria-label="Sort by date">
+    <select aria-label="Sort by year">
       <option value="desc">Newest first</option>
       <option value="asc">Oldest first</option>
     </select>
   </div>
   <div class="paper-row paper-labels" aria-hidden="true">
-    <span>No.</span><span>Date</span><span>Paper</span><span>Venue</span>
+    <span>No.</span><span>Year</span><span>Paper</span><span>Venue</span>
   </div>
   <ol>
     {% for paper in papers reversed %}
@@ -65,7 +65,7 @@ stylesheet: /assets/css/paperlist.css
       {% assign event = site.data.venues[paper.venue_key] %}
       <li class="paper-row" data-year="{{ paper.year }}" data-abbr="{{ paper.abbr | escape }}"{% if event.joint %} data-joint="{{ event.joint | join: '|' | escape }}"{% endif %} data-tags="{{ paper.rank }}{% if paper.first %} first{% endif %}{% if paper.corresponding %} corresponding{% endif %} {{ paper | venue_tags | escape }}">
         <span class="paper-number">#{{ forloop.rindex }}</span>
-        <span class="paper-date">{{ paper.date }}</span>
+        <span class="paper-year">{{ paper.year }}</span>
         <div class="paper-info">
           <div class="paper-title">
             {% if paper.link %}<a href="{{ paper.link | escape }}">{{ paper.title | escape }}</a>{% else %}{{ paper.title | escape }}{% endif %}
