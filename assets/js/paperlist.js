@@ -1,5 +1,82 @@
-(() => {
-  const root = document.querySelector('.paper-list');
+// Development builds render the list directly. Published pages only contain ciphertext.
+const preview = document.querySelector('.paper-list');
+if (preview) initPaperList(preview);
+else initPaperLock();
+
+async function decryptPaperList(payload, password) {
+  const decode = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
+  const material = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']
+  );
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: decode(payload.salt), iterations: payload.iterations, hash: 'SHA-256' },
+    material, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+  );
+  const result = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: decode(payload.iv) }, key, decode(payload.data)
+  );
+  return new TextDecoder().decode(result);
+}
+
+function initPaperLock() {
+  const gate = document.querySelector('.paper-lock');
+  if (!gate) return;
+  const form = gate.querySelector('form');
+  const input = form.querySelector('input');
+  const submit = form.querySelector('button');
+  const status = form.querySelector('[role="status"]');
+  if (!window.crypto || !crypto.subtle) {
+    status.textContent = 'Open this page over HTTPS in a modern browser.';
+    return;
+  }
+  const payload = JSON.parse(document.getElementById('paperlist-content').textContent);
+  let list;
+  let attempt = 0;
+  function lock() {
+    // Also discard the decrypted DOM before a browser history snapshot.
+    attempt++;
+    if (list) list.replaceWith(gate);
+    list = null;
+    input.value = '';
+    input.removeAttribute('aria-invalid');
+    status.textContent = '';
+    input.disabled = submit.disabled = false;
+  }
+  window.addEventListener('pagehide', lock);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled || !input.value) return;
+    const current = ++attempt;
+    input.disabled = submit.disabled = true;
+    status.textContent = 'Unlocking…';
+    const pending = decryptPaperList(payload, input.value);
+    input.value = '';
+    const template = document.createElement('template');
+    try {
+      const html = await pending;
+      if (current !== attempt) return;
+      template.innerHTML = html;
+    } catch (error) {
+      if (current !== attempt) return;
+      lock();
+      input.setAttribute('aria-invalid', 'true');
+      status.textContent = 'Incorrect password. Try again.';
+      input.focus();
+      return;
+    }
+    list = template.content.querySelector('.paper-list');
+    gate.replaceWith(list);
+    initPaperList(list);
+    list.querySelector('.paper-relock').addEventListener('click', () => {
+      lock();
+      input.focus();
+    });
+    list.querySelector('h1').focus();
+  });
+  lock();
+}
+
+function initPaperList(root) {
   const buttons = Array.from(root.querySelectorAll('[data-filter]'));
   const search = root.querySelector('input');
   const sort = root.querySelector('select');
@@ -195,4 +272,4 @@
   sort.addEventListener('change', sortRows);
   if (sort.value === 'asc') sortRows();
   update();
-})();
+}

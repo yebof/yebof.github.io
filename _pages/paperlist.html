@@ -8,8 +8,26 @@ unlisted: true
 stylesheet: /assets/css/paperlist.css
 ---
 {% assign papers = site.data.paper_list | listed_papers: site.data.venues %}
-<main class="paper-list">
+{% if jekyll.environment == 'production' %}
+<main class="paper-lock">
+  <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <rect x="4.5" y="10" width="15" height="11" rx="2.5"/>
+    <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2"/>
+  </svg>
   <h1>Paper list</h1>
+  <form autocomplete="off">
+    <label for="paper-password">Enter the password to view this list.</label>
+    <input id="paper-password" type="password" placeholder="Password" required disabled aria-describedby="paper-lock-status">
+    <button type="submit" disabled>Unlock</button>
+    <div id="paper-lock-status" role="status"></div>
+    <noscript>Enable JavaScript to unlock this page.</noscript>
+  </form>
+</main>
+<template id="paperlist-content">
+{% endif %}
+<main class="paper-list">
+  {% if jekyll.environment == 'production' %}<button type="button" class="paper-relock">Lock</button>{% endif %}
+  <h1 tabindex="-1">Paper list</h1>
   <p>Published and accepted journal and conference papers.</p>
   <div class="paper-stats" role="group" aria-label="Filter papers by CCF rating or author role">
     <button type="button" data-filter="all" aria-pressed="true">All papers<strong>{{ papers | size }}</strong></button>
@@ -130,4 +148,5 @@ stylesheet: /assets/css/paperlist.css
     <a href="{{ site.data.paper_list.ei_directory }}">Compendex source list</a> (August 2026). Neither match confirms individual paper indexing.</p>
   <p class="paper-note">Numbers follow publication dates or scheduled venue dates for accepted papers. Papers with only a year appear last in that year. Ties are ordered by citation key.</p>
 </main>
-<script defer src="{{ '/assets/js/paperlist.js' | relative_url | bust_file_cache }}"></script>
+{% if jekyll.environment == 'production' %}</template>{% endif %}
+<script type="module" src="{{ '/assets/js/paperlist.js' | relative_url | bust_file_cache }}"></script>

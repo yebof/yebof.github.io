@@ -1,3 +1,35 @@
+.paper-lock {
+  max-width: 23rem;
+  margin: clamp(3rem, 12vh, 8rem) auto 3rem;
+  padding: 2rem clamp(1rem, 5vw, 2rem) 1rem;
+  text-align: center;
+  border: 1px solid var(--global-divider-color);
+  border-radius: .85rem;
+  color: var(--global-theme-color);
+}
+.paper-lock h1 { margin: .8rem 0 .45rem; font-size: 1.65rem; font-weight: 500; }
+.paper-lock label { color: var(--global-text-color); font-size: .95rem; margin-bottom: 1.25rem; }
+.paper-lock input, .paper-lock button {
+  width: 100%;
+  padding: .65rem .85rem;
+  border: 1px solid var(--global-divider-color);
+  border-radius: .5rem;
+  font-size: 1rem;
+  background: var(--global-bg-color);
+  color: var(--global-text-color);
+}
+.paper-lock button {
+  margin-top: .8rem;
+  border-color: transparent;
+  background: var(--global-theme-color);
+  color: var(--global-bg-color);
+  font-weight: 500;
+  cursor: pointer;
+}
+.paper-lock button:disabled { opacity: .65; cursor: wait; }
+.paper-lock :focus-visible { outline: 2px solid var(--global-theme-color); outline-offset: 2px; }
+#paper-lock-status { min-height: 1.3rem; margin-top: .6rem; font-size: .88rem; }
+.paper-lock input[aria-invalid="true"] { border-color: var(--global-theme-color); }
 .paper-list {
   --line: var(--global-divider-color);
   --accent: var(--global-theme-color);
@@ -6,6 +38,8 @@
   margin-bottom: 3rem;
 }
 .paper-list h1 { font-size: 2.1rem; font-weight: 500; margin-bottom: .25rem; }
+.paper-list h1:focus { outline: none; }
+.paper-list .paper-relock { float: right; padding: .45rem 1rem; color: var(--accent); }
 .paper-list p, .paper-authors, .paper-number, .paper-year, .paper-labels {
   color: var(--muted);
 }

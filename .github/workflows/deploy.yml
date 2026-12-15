@@ -41,6 +41,11 @@ jobs:
         export JEKYLL_ENV=production
         bundle exec jekyll build --lsi
         purgecss -c purgecss.config.js
+    - name: Encrypt paper list
+      if: github.event_name != 'pull_request'
+      env:
+        PAPERLIST_PASSWORD: ${{ secrets.PAPERLIST_PASSWORD }}
+      run: node bin/protect-paperlist.cjs
     - name: Deploy 🚀
       if: github.event_name != 'pull_request'
       uses: JamesIves/github-pages-deploy-action@v4
