@@ -33,19 +33,15 @@ stylesheet: /assets/css/paperlist.css
         {% endfor %}
       </div>
     {% endfor %}
-    <p class="paper-note">CORE includes <a href="https://portal.core.edu.au/conf-ranks/?source=ICORE2026">ICORE 2026 conferences</a> and
-      <a href="https://portal.core.edu.au/jnl-ranks/">CORE 2020 journals</a> (final edition). Choose a type to view them separately.
-      Joint conferences combine their members’ CORE ratings. Each paper counts once in the results.</p>
-    <p class="paper-note">Select multiple years or grades within a group to match any of them. Papers must match every selected group.
-      EI applies to conferences. CAS, JCR and WoS apply to journals. Switching types clears incompatible filters.</p>
-    <p class="paper-note">EI matches the specific proceedings or only the publication series in the
-      <a href="{{ site.data.paper_list.ei_directory }}">Compendex source list</a> (August 2026). Neither match confirms individual paper indexing.</p>
+    <p class="paper-note">Counts reflect your search and filters in other groups. Gray options have no matches.
+      Multiple selections within a group match any of them.</p>
   </details>
   <div class="paper-results">
     <div role="status" aria-live="polite" aria-atomic="true">
       <span class="paper-count"><strong>{{ papers | size }}</strong> of {{ papers | size }} papers</span>
       <span class="paper-criteria">Combine years, grades and author roles to filter papers.</span>
     </div>
+    <div class="paper-filters-active" role="group" aria-label="Active filters" hidden></div>
     <button type="button" class="paper-reset" hidden>Clear filters</button>
   </div>
 
@@ -120,15 +116,18 @@ stylesheet: /assets/css/paperlist.css
       </li>
     {% endfor %}
   </ol>
-  <p class="paper-empty" hidden>No papers match. Try another search or select All papers.</p>
+  <p class="paper-empty" hidden>No matches. Remove a filter or change your search.</p>
   <p class="paper-note">Author roles refer to {{ site.first_name }} {{ site.last_name }} and can overlap.
     Venue grades use the <a href="{{ site.data.paper_list.directory }}">2026 CCF directory</a>,
     <a href="https://portal.core.edu.au/conf-ranks/?source=ICORE2026">ICORE 2026</a> for conferences and
-    <a href="https://portal.core.edu.au/jnl-ranks/">CORE 2020</a> for journals. Counts include accepted and short papers by venue.
+    <a href="https://portal.core.edu.au/jnl-ranks/">CORE 2020</a> for journals (final edition).
+    Joint conferences combine their members’ CORE ratings. Counts include accepted and short papers by venue.
     CCF’s official conference criteria cover only published full or regular papers.</p>
   <p class="paper-note">Journal labels show the Web of Science index, <a href="https://las.cas.cn/news/tzgg/202603/t20260327_8178738.html">CAS 2025</a> major category tier (final edition) and
     <a href="https://clarivate.com/news/clarivate-releases-journal-citation-reports-2026/">JCR 2026</a> impact factor quartiles (2025 data).
     Papers in multiple quartiles count once in combined results. Select a label to see its source. Unverified labels are omitted.</p>
+  <p class="paper-note">EI matches the specific conference proceedings or only the publication series in the
+    <a href="{{ site.data.paper_list.ei_directory }}">Compendex source list</a> (August 2026). Neither match confirms individual paper indexing.</p>
   <p class="paper-note">Numbers follow publication dates or scheduled venue dates for accepted papers. Papers with only a year appear last in that year. Ties are ordered by citation key.</p>
 </main>
 <script defer src="{{ '/assets/js/paperlist.js' | relative_url | bust_file_cache }}"></script>

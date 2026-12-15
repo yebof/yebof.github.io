@@ -5,6 +5,7 @@ const vm = require('node:vm');
 
 function paperList(order = 'desc', extraRows = []) {
   const control = (props = {}) => ({
+    focus() { this.focused = true; },
     addEventListener(name, fn) { this[name] = fn; },
     setAttribute(name, value) { this[name] = String(value); },
     ...props
@@ -33,7 +34,14 @@ function paperList(order = 'desc', extraRows = []) {
     return { dataset: { abbr, tags: tags + ' Year-' + year, year }, textContent: title + ' ' + abbr + ' CCF ' + tags.replaceAll('-', ' ') };
   });
   rows.push(...extraRows);
-  const count = {}, criteria = { textContent: 'Hint' }, reset = control(), input = control({ value: '' });
+  const count = {}, criteria = { textContent: 'Hint', classList: { toggle() {} } };
+  const reset = control(), input = control({ value: '' });
+  const chips = {
+    children: [],
+    get childElementCount() { return this.children.length; },
+    replaceChildren() { this.children = []; },
+    append(item) { if (typeof item !== 'string') this.children.push(item); }
+  };
   const summary = { textContent: 'More filters' }, empty = {}, select = control({ value: order });
   const ol = {
     children: rows,
@@ -41,10 +49,12 @@ function paperList(order = 'desc', extraRows = []) {
   };
   const elements = {
     input, select, ol, '.paper-empty': empty, '.venue-filters summary span': summary,
-    '.paper-count strong': count, '.paper-criteria': criteria, '.paper-reset': reset
+    '.paper-count strong': count, '.paper-criteria': criteria, '.paper-reset': reset, '.paper-filters-active': chips
   };
   const root = { querySelector: selector => elements[selector], querySelectorAll: () => Object.values(buttons) };
-  vm.runInNewContext(fs.readFileSync('assets/js/paperlist.js', 'utf8'), { document: { querySelector: () => root } });
+  vm.runInNewContext(fs.readFileSync('assets/js/paperlist.js', 'utf8'), {
+    document: { querySelector: () => root, createElement: () => control() }
+  });
 
   function expectRows(...names) {
     assert.equal(Number(count.textContent), names.length);
@@ -52,7 +62,7 @@ function paperList(order = 'desc', extraRows = []) {
     assert.equal(empty.hidden, names.length !== 0);
   }
   return {
-    buttons, summary, criteria, reset, expectRows,
+    buttons, summary, criteria, reset, chips, expectRows,
     click: (...tags) => tags.forEach(tag => buttons[tag].click()),
     search(value) { input.value = value; input.input(); },
     sort(value) { select.value = value; select.change(); }
@@ -67,7 +77,7 @@ test('year filters combine publication years with grades and roles across sort a
   expectRows('IWQoS'); // TOIT has an archived 2020 rating but was published in 2026.
   click('Year-2020', 'Year-2026', 'Year-2025');
   expectRows('TOIT', 'MIR');
-  assert.equal(summary.textContent, '2026 · 2025');
+  assert.equal(summary.textContent, '2 selected');
   sort('asc');
   expectRows('MIR', 'TOIT');
   click('A', 'first');
@@ -97,10 +107,12 @@ test('joint conference aliases and member ratings select the same paper once', (
   search('SocialSec CORE B');
   expectRows('NSS-SocialSec');
   click('Type-Conference', 'CORE-A');
-  assert.equal(buttons['CORE-B'].count.textContent, 2);
+  assert.equal(buttons['CORE-B'].count.textContent, 1);
+  assert.equal(buttons['CORE-A'].disabled, true);
+  assert.equal(buttons['CORE-A']['aria-pressed'], 'false');
   expectRows('NSS-SocialSec');
   click('CORE-B');
-  expectRows();
+  expectRows('NSS-SocialSec');
 });
 
 test('CORE covers both venue types and stays active with journal and conference criteria', () => {
@@ -111,15 +123,24 @@ test('CORE covers both venue types and stays active with journal and conference 
   click('Type-Journal', 'JCR-Q1', 'CAS-1', 'WoS-SCIE');
   expectRows('TOIT');
   assert.equal(buttons['CORE-A'].count.textContent, 0);
+  assert.equal(buttons['CORE-A'].disabled, false); // Selected, so still removable.
   assert.equal(buttons['CORE-B'].count.textContent, 1);
+  assert.equal(buttons['Type-Conference'].disabled, true);
+  click('Type-Conference');
+  expectRows('TOIT');
+  click('JCR-Q1', 'CAS-1', 'WoS-SCIE');
+  assert.equal(buttons['Type-Conference'].disabled, false);
   click('Type-Conference');
   expectRows('RAID');
   assert.equal(buttons['CORE-A'].count.textContent, 1);
   assert.equal(buttons['CORE-B'].count.textContent, 0);
   assert.equal(buttons['Type-Journal']['aria-pressed'], 'false');
-  click('WoS-SCIE');
+  click('Type-Conference', 'WoS-SCIE');
   expectRows('TOIT');
+  assert.equal(buttons['EI-Series-only'].disabled, true);
   click('EI-Series-only');
+  expectRows('TOIT');
+  click('WoS-SCIE', 'EI-Series-only');
   expectRows('RAID');
   click('all');
   search('CORE 2020');
@@ -140,31 +161,40 @@ test('same-group selections form a union, intersections and overlaps count a pap
   assert.equal(criteria.textContent, 'CCF A + First / co-first');
   click('B', 'corresponding', 'JCR-Q2', 'JCR-Q1');
   expectRows('TOIT', 'MIR');
+  assert.equal(buttons['JCR-Q2'].count.textContent, 1);
+  assert.equal(buttons['JCR-Q1'].count.textContent, 2);
   click('CAS-1', 'WoS-ESCI');
-  expectRows();
-  click('CAS-1');
+  expectRows('TOIT');
+  assert.equal(buttons['WoS-ESCI'].disabled, true);
+  click('CAS-1', 'WoS-ESCI');
   expectRows('MIR');
   search('missing');
   expectRows();
   reset.click();
   expectRows('TOIT', 'MIR', 'ASE', 'RAID');
   assert.equal(reset.hidden, true);
+  assert.equal(buttons.all.focused, true);
   assert.equal(buttons.all['aria-pressed'], 'true');
 });
 
-test('switching types clears only incompatible filters and updates the summary', () => {
+test('conflicting journal options are disabled without discarding selected conference filters', () => {
   const { click, expectRows, criteria, buttons, summary, search } = paperList();
   click('EI-Proceedings', 'EI-Series-only');
   expectRows('ASE', 'RAID');
   click('CORE-A');
   expectRows('RAID');
   assert.equal(criteria.textContent, 'CORE A + (EI Proceedings or EI Series only)');
-  click('corresponding', 'B', 'WoS-ESCI', 'CAS-2', 'JCR-Q1');
-  expectRows();
-  assert.equal(summary.textContent, 'CORE A · CAS 2 · JCR Q1 · WoS ESCI');
+  for (const option of ['WoS-ESCI', 'CAS-2', 'JCR-Q1', 'Type-Journal']) {
+    assert.equal(buttons[option].disabled, true);
+    assert.equal(buttons[option].count.textContent, 0);
+    click(option);
+    assert.equal(buttons[option]['aria-pressed'], 'false');
+  }
+  expectRows('RAID');
+  assert.equal(summary.textContent, '3 selected');
   assert.equal(buttons['CORE-A']['aria-pressed'], 'true');
-  assert.equal(buttons['EI-Series-only']['aria-pressed'], 'false');
-  click('EI-Series-only');
+  assert.equal(buttons['EI-Series-only']['aria-pressed'], 'true');
+  click('corresponding', 'B', 'EI-Proceedings');
   expectRows('RAID');
   assert.equal(criteria.textContent, 'CCF B + Corresponding + CORE A + EI Series only');
   search('no match');
@@ -191,6 +221,10 @@ test('search distinguishes grade labels, series, abbreviations and free text', (
   expectRows('TOIT', 'MIR');
   search('first/co-first CCF A');
   expectRows('TOIT');
+  search('CCF A + First / co-first');
+  expectRows('TOIT');
+  search('Year 2025');
+  expectRows('MIR');
   search('Web of Science');
   expectRows('TOIT', 'MIR');
   search('corresponding');
@@ -200,7 +234,62 @@ test('search distinguishes grade labels, series, abbreviations and free text', (
   search('2025 INSIGHT');
   expectRows('MIR');
   click('A');
+  expectRows('MIR');
+});
+
+test('counts ignore the option’s own group but reflect other groups and the search', () => {
+  const { click, search, buttons, expectRows } = paperList();
+  click('Year-2026');
+  assert.equal(buttons['Year-2025'].count.textContent, 1);
+  assert.equal(buttons.B.disabled, true);
+  assert.equal(buttons.first.count.textContent, 1);
+  assert.equal(buttons.corresponding.count.textContent, 1);
+  click('Year-2025', 'A');
+  expectRows('TOIT');
+  assert.equal(buttons.B.disabled, false);
+  assert.equal(buttons.B.count.textContent, 1);
+  assert.equal(buttons['Year-2024'].disabled, false);
+  assert.equal(buttons['Year-2023'].disabled, true);
+  search('MIR');
   expectRows();
+  assert.equal(buttons.A.count.textContent, 0);
+  assert.equal(buttons.A.disabled, false);
+  click('A');
+  expectRows('MIR');
+  assert.equal(buttons.corresponding.disabled, true);
+});
+
+test('removing chips preserves other selections and keyboard focus, even with no matches', () => {
+  const { click, search, chips, buttons, expectRows, reset } = paperList();
+  click('first', 'Year-2026', 'Year-2025');
+  search('missing');
+  expectRows();
+  assert.deepEqual(chips.children.map(c => c['aria-label']),
+    ['Remove First / co-first', 'Remove 2026', 'Remove 2025', 'Remove “missing”']);
+  chips.children[1].click();
+  assert.equal(chips.children[1].focused, true);
+  assert.equal(buttons['Year-2026']['aria-pressed'], 'false');
+  chips.children[2].click();
+  expectRows('MIR');
+  assert.equal(chips.children[1].focused, true);
+  chips.children[1].click();
+  expectRows('TOIT', 'MIR');
+  chips.children[0].click();
+  expectRows('TOIT', 'MIR', 'ASE', 'RAID');
+  assert.equal(chips.hidden, true);
+  assert.equal(reset.hidden, true);
+  assert.equal(buttons.all.focused, true);
+});
+
+test('number searches match the complete paper number', () => {
+  const { search, expectRows } = paperList('desc', [
+    { dataset: { abbr: 'CCS', tags: 'A Type-Conference' }, textContent: '  #5 CCS' },
+    { dataset: { abbr: 'NDSS', tags: 'A Type-Conference' }, textContent: '#50 NDSS' }
+  ]);
+  search('#5');
+  expectRows('CCS');
+  search('#50 + CCF A');
+  expectRows('NDSS');
 });
 
 test('restored sort and subsequent sort changes preserve filters and row identity', () => {

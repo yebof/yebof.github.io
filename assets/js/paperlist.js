@@ -6,24 +6,24 @@
   const list = root.querySelector('ol');
   const rows = Array.from(list.children, row => ({
     row,
-    tags: row.dataset.tags.split(/\s+/),
+    tags: row.dataset.tags.trim().split(/\s+/),
     venues: [row.dataset.abbr, ...(row.dataset.joint || '').split('|')].filter(Boolean).map(code => code.toLowerCase()),
     text: row.textContent.toLowerCase()
   }));
   const groupNames = [...new Set(buttons.map(button => button.dataset.group).filter(Boolean))];
   const venueGroups = groupNames.filter(name => name !== 'grade' && name !== 'role');
-  const journalGroups = venueGroups.filter(name => ['CAS', 'JCR', 'WoS'].includes(name));
   const selected = Object.fromEntries(groupNames.map(name => [name, new Set()]));
-  const types = selected.Type || new Set();
-  const coreCounts = buttons.filter(b => b.dataset.group === 'CORE').map(button => {
-    const papers = rows.filter(paper => paper.tags.includes(button.dataset.filter));
-    const journals = papers.filter(paper => paper.tags.includes('Type-Journal')).length;
-    return { label: button.querySelector('span'), total: papers.length, journals };
-  });
+  const all = buttons.find(button => button.dataset.filter === 'all');
+  const options = new Map();
+  for (const button of buttons) {
+    const { group, filter } = button.dataset;
+    if (group) options.set(filter, { group, button, label: button.querySelector('strong, span'), count: 0 });
+  }
   const extraLabel = root.querySelector('.venue-filters summary span');
   const defaultLabel = extraLabel.textContent;
   const resultCount = root.querySelector('.paper-count strong');
   const criteria = root.querySelector('.paper-criteria');
+  const activeList = root.querySelector('.paper-filters-active');
   const hint = criteria.textContent;
   const reset = root.querySelector('.paper-reset');
 
@@ -46,6 +46,10 @@
     const label = filterLabel(filter).toLowerCase();
     const hasTag = paper => paper.tags.includes(filter);
     keywords.set(label, hasTag);
+    if (group === 'Year') {
+      keywords.set('year ' + label, hasTag);
+      continue;
+    }
     if (group === 'role') {
       keywords.set(label.replace(/ /g, ''), hasTag);
       continue;
@@ -56,7 +60,7 @@
       keywords.set(label + ' (2020)', paper => hasTag(paper) && paper.tags.includes('Type-Journal'));
     }
   }
-  for (const group of ['grade', ...venueGroups.filter(name => name !== 'Type')]) {
+  for (const group of ['grade', ...venueGroups.filter(name => name !== 'Type' && name !== 'Year')]) {
     const tags = new Set(buttons.filter(b => b.dataset.group === group).map(b => b.dataset.filter));
     keywords.set(group === 'grade' ? 'ccf' : group.toLowerCase(), paper => paper.tags.some(tag => tags.has(tag)));
   }
@@ -74,46 +78,91 @@
       let end = Math.min(i + maxWords, words.length);
       while (end > i + 1 && !keywords.has(words.slice(i, end).join(' '))) end--;
       const term = words.slice(i, end).join(' ');
+      i = end;
+      if (term === '+') continue;
       // The archived journal ranking year is not the publication year.
       if (/^(19|20)\d{2}$/.test(term)) tests.push(paper => paper.row.dataset.year === term);
-      else tests.push(keywords.get(term) || (paper => paper.text.includes(term)));
-      i = end;
+      else if (/^#\d+$/.test(term)) {
+        const number = new RegExp('^\\s*' + term + '\\b');
+        tests.push(paper => number.test(paper.text));
+      } else tests.push(keywords.get(term) || (paper => paper.text.includes(term)));
     }
     return tests;
   }
 
-  function update() {
-    const query = search.value.trim();
-    const tests = searchTests(query);
-    const groups = Object.values(selected).filter(group => group.size);
-    const extra = venueGroups.flatMap(name => Array.from(selected[name]));
-    extraLabel.textContent = extra.length ? extra.map(filterLabel).join(' · ') : defaultLabel;
-    const journalsOnly = types.has('Type-Journal') || journalGroups.some(name => selected[name].size);
-    const conferencesOnly = types.has('Type-Conference') || (selected.EI && selected.EI.size);
-    for (const { label, total, journals } of coreCounts) {
-      label.textContent = journalsOnly ? journals : conferencesOnly ? total - journals : total;
-    }
-    buttons.forEach(button => {
-      const { group, filter } = button.dataset;
-      const active = filter === 'all' ? !groups.length && !query : selected[group].has(filter);
-      button.setAttribute('aria-pressed', active);
-    });
+  function updateMatches(groups, tests) {
+    for (const option of options.values()) option.count = 0;
     let count = 0;
     for (const paper of rows) {
-      const matches = groups.every(group => paper.tags.some(tag => group.has(tag))) &&
-        tests.every(test => test(paper));
-      paper.row.hidden = !matches;
-      if (matches) count++;
+      if (!tests.every(test => test(paper))) {
+        paper.row.hidden = true;
+        continue;
+      }
+      // A facet counts matches against every other group, so users can
+      // still broaden an OR selection or switch between the two types.
+      const missed = groups.filter(name => !paper.tags.some(tag => selected[name].has(tag)));
+      paper.row.hidden = missed.length !== 0;
+      if (!missed.length) count++;
+      if (missed.length > 1) continue;
+      for (const tag of paper.tags) {
+        const option = options.get(tag);
+        if (option && (!missed.length || option.group === missed[0])) option.count++;
+      }
     }
-    const labels = groups.map(group => {
-      const names = Array.from(group, filterLabel).join(' or ');
-      return group.size > 1 ? '(' + names + ')' : names;
+    for (const [filter, { group, button, label, count: matches }] of options) {
+      const active = selected[group].has(filter);
+      label.textContent = matches;
+      button.disabled = !active && !matches;
+      button.setAttribute('aria-pressed', active);
+    }
+    resultCount.textContent = count;
+    root.querySelector('.paper-empty').hidden = count !== 0;
+  }
+
+  function renderActive(groups, query) {
+    if (!activeList) return;
+    activeList.replaceChildren();
+    activeList.hidden = !groups.length && !query;
+    criteria.classList.toggle('sr-only', !activeList.hidden);
+    function addChip(text, remove, separator) {
+      const index = activeList.childElementCount;
+      if (index) activeList.append(separator);
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.textContent = text;
+      chip.setAttribute('aria-label', 'Remove ' + text);
+      chip.addEventListener('click', () => {
+        remove();
+        update();
+        (activeList.children[index] || activeList.children[index - 1] || all).focus();
+      });
+      activeList.append(chip);
+    }
+    for (const name of groups) {
+      let separator = '+';
+      for (const tag of selected[name]) {
+        addChip(filterLabel(tag), () => selected[name].delete(tag), separator);
+        separator = 'or';
+      }
+    }
+    if (query) addChip('“' + query + '”', () => { search.value = ''; }, '+');
+  }
+
+  function update() {
+    const query = search.value.trim();
+    const groups = groupNames.filter(name => selected[name].size);
+    updateMatches(groups, searchTests(query));
+    const extra = venueGroups.reduce((n, name) => n + selected[name].size, 0);
+    extraLabel.textContent = extra ? extra + ' selected' : defaultLabel;
+    const labels = groups.map(name => {
+      const names = Array.from(selected[name], filterLabel).join(' or ');
+      return selected[name].size > 1 ? '(' + names + ')' : names;
     });
     if (query) labels.push('“' + query + '”');
-    resultCount.textContent = count;
     criteria.textContent = labels.join(' + ') || hint;
     reset.hidden = !labels.length;
-    root.querySelector('.paper-empty').hidden = count !== 0;
+    all.setAttribute('aria-pressed', !labels.length);
+    renderActive(groups, query);
   }
 
   function clearFilters() {
@@ -122,22 +171,20 @@
     update();
   }
 
-  reset.addEventListener('click', clearFilters);
+  reset.addEventListener('click', () => {
+    clearFilters();
+    all.focus();
+  });
   buttons.forEach(button => button.addEventListener('click', () => {
+    if (button.disabled) return;
     const { group, filter } = button.dataset;
     if (filter === 'all') return clearFilters();
-    // CORE covers both types. Keep it selected when switching between them.
-    if (group === 'EI' || filter === 'Type-Conference') {
-      journalGroups.forEach(name => selected[name].clear());
-      types.delete('Type-Journal');
-    }
-    if (journalGroups.includes(group) || filter === 'Type-Journal') {
-      if (selected.EI) selected.EI.clear();
-      types.delete('Type-Conference');
-    }
     const values = selected[group];
     if (values.has(filter)) values.delete(filter);
-    else values.add(filter);
+    else {
+      if (group === 'Type') values.clear();
+      values.add(filter);
+    }
     update();
   }));
   search.addEventListener('input', update);
