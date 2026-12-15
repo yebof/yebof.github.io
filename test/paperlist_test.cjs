@@ -105,6 +105,14 @@ test('search distinguishes grade labels, series, abbreviations and free text', (
   expectRows('TOIT');
   search('ei series only');
   expectRows('RAID');
+  search('First / co-first');
+  expectRows('TOIT', 'MIR');
+  search('first/co-first CCF A');
+  expectRows('TOIT');
+  search('Web of Science');
+  expectRows('TOIT', 'MIR');
+  search('corresponding');
+  expectRows('TOIT', 'RAID');
   search('SCIE JCR Q2 rule');
   expectRows('TOIT');
   search('2025 INSIGHT');

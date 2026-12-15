@@ -36,10 +36,14 @@
     if (abbr) keywords.set(abbr, paper => paper.abbr === abbr);
   }
   for (const { dataset: { group, filter } } of buttons) {
-    if (!group || group === 'role') continue;
+    if (!group) continue;
     const label = filterLabel(filter).toLowerCase();
     const hasTag = paper => paper.tags.includes(filter);
     keywords.set(label, hasTag);
+    if (group === 'role') {
+      keywords.set(label.replace(/ /g, ''), hasTag);
+      continue;
+    }
     keywords.set(label.replace(/ /g, '-'), hasTag);
     if (group === 'WoS' || group === 'JCR') keywords.set(label.split(' ')[1], hasTag);
   }
@@ -47,6 +51,7 @@
     const tags = new Set(buttons.filter(b => b.dataset.group === group).map(b => b.dataset.filter));
     keywords.set(group === 'grade' ? 'ccf' : group.toLowerCase(), paper => paper.tags.some(tag => tags.has(tag)));
   }
+  if (keywords.has('wos')) keywords.set('web of science', keywords.get('wos'));
   const maxWords = Math.max(...Array.from(keywords.keys(), key => key.split(' ').length));
 
   function searchTests(query) {
