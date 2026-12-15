@@ -21,21 +21,20 @@ stylesheet: /assets/css/paperlist.css
     <button type="button" data-group="role" data-filter="corresponding" aria-pressed="false">Corresponding<strong>{{ papers | where: 'corresponding', true | size }}</strong></button>
   </div>
   <details class="venue-filters">
-    <summary>More filters <span>CORE · EI · Web of Science · CAS · JCR</span></summary>
     {% assign groups = papers | venue_filters %}
+    <summary>More filters <span>{{ groups | map: 'name' | join: ' · ' | replace: 'WoS', 'Web of Science' }}</span></summary>
     {% for group in groups %}
-      {% unless group.options == empty %}
-        <div role="group" aria-label="{{ group.name }}">
-          <strong>{{ group.name }}</strong>
-          {% for option in group.options %}
-            <button type="button" data-group="{{ group.name }}" data-filter="{{ group.name }}-{{ option[0] | replace: ' ', '-' }}" aria-pressed="false">
-              {{ option[0] }} <span>{{ option[1] }}</span>
-            </button>
-          {% endfor %}
-        </div>
-      {% endunless %}
+      <div role="group" aria-label="{{ group.name }}">
+        <strong>{{ group.name }}</strong>
+        {% for option in group.options %}
+          <button type="button" data-group="{{ group.name }}" data-filter="{{ group.name }}-{{ option[0] | replace: ' ', '-' }}" aria-pressed="false">
+            {{ option[0] }} <span>{{ option[1] }}</span>
+          </button>
+        {% endfor %}
+      </div>
     {% endfor %}
-    <p class="paper-note">CORE and EI filter conferences. WoS, CAS and JCR filter journals. Switching types clears the other type’s filters.</p>
+    <p class="paper-note">Options in the same group match any selection. Papers must match every selected group.
+      Switching between conference filters (CORE, EI) and journal filters (CAS, JCR, WoS) clears the previous type’s filters.</p>
     <p class="paper-note">EI matches the specific proceedings or only the publication series in the
       <a href="{{ site.data.paper_list.ei_directory }}">Compendex source list</a> (August 2026). Neither match confirms individual paper indexing.</p>
   </details>
@@ -48,7 +47,7 @@ stylesheet: /assets/css/paperlist.css
   </div>
 
   <div class="paper-tools">
-    <input type="search" aria-label="Search papers" placeholder="Search title, author, venue or year">
+    <input type="search" aria-label="Search papers" placeholder="Search title, author, venue, rating or year">
     <select aria-label="Sort by date">
       <option value="desc">Newest first</option>
       <option value="asc">Oldest first</option>
@@ -60,8 +59,7 @@ stylesheet: /assets/css/paperlist.css
   <ol>
     {% for paper in papers reversed %}
       {% assign journal = paper.journal %}
-      {% capture venue_tags %}{% if paper.core %}CORE-{{ paper.core.rank | replace: ' ', '-' }}{% elsif journal %}WoS-{{ journal.index }} CAS-{{ journal.cas }}{% for q in journal.jcr %} JCR-{{ q }}{% endfor %}{% endif %}{% endcapture %}
-      <li class="paper-row" data-tags="{{ paper.rank }}{% if paper.first %} first{% endif %}{% if paper.corresponding %} corresponding{% endif %} {{ venue_tags }}{% if paper.ei_match %} EI-{{ paper.ei_match | replace: ' ', '-' }}{% endif %}">
+      <li class="paper-row" data-abbr="{{ paper.abbr | escape }}" data-tags="{{ paper.rank }}{% if paper.first %} first{% endif %}{% if paper.corresponding %} corresponding{% endif %} {{ paper | venue_tags | escape }}">
         <span class="paper-number">#{{ forloop.rindex }}</span>
         <span class="paper-date">{{ paper.date }}</span>
         <div class="paper-info">
@@ -107,10 +105,11 @@ stylesheet: /assets/css/paperlist.css
   <p class="paper-empty" hidden>No papers match. Try another search or select All papers.</p>
   <p class="paper-note">Author roles refer to {{ site.first_name }} {{ site.last_name }} and can overlap.
     Venue grades use the <a href="{{ site.data.paper_list.directory }}">2026 CCF directory</a> and
-    <a href="https://portal.core.edu.au/conf-ranks/?source=ICORE2026">ICORE 2026</a>. Unverified grades are omitted.</p>
-  <p class="paper-note">Journal labels show the Web of Science index, <a href="https://www.fenqubiao.com/">CAS 2025</a> major category tier and
+    <a href="https://portal.core.edu.au/conf-ranks/?source=ICORE2026">ICORE 2026</a>. Counts include accepted and short papers by venue.
+    CCF’s official conference criteria cover only published full or regular papers.</p>
+  <p class="paper-note">Journal labels show the Web of Science index, <a href="https://las.cas.cn/news/tzgg/202603/t20260327_8178738.html">CAS 2025</a> major category tier (final edition) and
     <a href="https://clarivate.com/news/clarivate-releases-journal-citation-reports-2026/">JCR 2026</a> impact factor quartiles (2025 data).
-    A paper can count toward multiple subject quartiles. Select a label to see its source.</p>
+    Papers in multiple quartiles count once in combined results. Select a label to see its source. Unverified labels are omitted.</p>
   <p class="paper-note">Numbers follow publication dates or scheduled venue dates for accepted papers. Papers with only a year appear last in that year. Ties are ordered by citation key.</p>
 </main>
 <script defer src="{{ '/assets/js/paperlist.js' | relative_url | bust_file_cache }}"></script>

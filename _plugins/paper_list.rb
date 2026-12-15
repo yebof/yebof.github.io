@@ -89,7 +89,8 @@ class PaperList
     elsif abbr == 'FSE' && venue.match?(/Fast Software Encryption/i)
       rank = 'B'
       core = { 'rank' => 'B', 'id' => 1475 }
-    elsif venue.match?(/\bworkshops?\b/i)
+    # The CCF directory uses IWQoS's original "Workshop" name for the main event.
+    elsif venue.match?(/\bworkshops?\b/i) && !(abbr == 'IWQoS' && venue.match?(/International Workshop on Quality of Service/i))
       rank = nil
     else
       core = @settings.dig('core', abbr)
@@ -120,21 +121,36 @@ module PaperListFilter
     'WoS' => %w[SCIE ESCI]
   }.freeze
 
-  # Count a paper once per relevant quartile, even when several subjects share it.
+  # The group order, option counts and row tags all use the same metadata.
+  def venue_labels(paper)
+    {
+      'CORE' => paper.dig('core', 'rank'),
+      'CAS' => paper.dig('journal', 'cas'),
+      'JCR' => paper.dig('journal', 'jcr'),
+      'WoS' => paper.dig('journal', 'index'),
+      'EI' => paper['ei_match']
+    }.transform_values { |value| Array(value).compact.uniq }
+  end
+
+  def venue_tags(paper)
+    venue_labels(paper).flat_map do |name, labels|
+      labels.map { |value| "#{name}-#{value.to_s.tr(' ', '-')}" }
+    end.join(' ')
+  end
+
   def venue_filters(papers)
-    groups = {
-      'CORE' => papers.map { |p| p.dig('core', 'rank') },
-      'EI' => papers.map { |p| p['ei_match'] },
-      'WoS' => papers.map { |p| p.dig('journal', 'index') },
-      'CAS' => papers.map { |p| p.dig('journal', 'cas') },
-      'JCR' => papers.flat_map { |p| Array(p.dig('journal', 'jcr')).uniq }
-    }
+    groups = {}
+    papers.each do |paper|
+      venue_labels(paper).each do |name, labels|
+        (groups[name] ||= []).concat(labels)
+      end
+    end
     groups.map do |name, values|
-      counts = values.compact.group_by(&:itself).transform_values(&:size)
+      counts = values.group_by(&:itself).transform_values(&:size)
       preferred = FILTER_ORDER.fetch(name, [])
       order = (preferred & counts.keys) + (counts.keys - preferred).sort
       { 'name' => name, 'options' => order.map { |value| [value, counts[value]] } }
-    end
+    end.reject { |group| group['options'].empty? }
   end
 
   def listed_papers(settings)

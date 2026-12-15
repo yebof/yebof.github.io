@@ -92,15 +92,43 @@ class PaperListTest < Minitest::Test
   def test_conference_sources_and_wos_order
     rows = [
       { 'journal' => { 'index' => 'ESCI' } },
-      { 'journal' => { 'index' => 'SCIE' } },
+      { 'journal' => { 'index' => 'SCIE', 'cas' => 2, 'jcr' => %w[Q1 Q2] } },
       { 'ei_match' => 'Series only' },
       { 'ei_match' => 'Proceedings', 'core' => { 'rank' => 'A' } },
       { 'ei_match' => 'Proceedings' }
     ]
     groups = Object.new.extend(PaperListFilter).venue_filters(rows)
     options = groups.map { |g| [g['name'], g['options']] }.to_h
+    assert_equal %w[CORE CAS JCR WoS EI], options.keys
     assert_equal [['SCIE', 1], ['ESCI', 1]], options['WoS']
     assert_equal [['Proceedings', 2], ['Series only', 1]], options['EI']
+  end
+
+  def test_every_venue_button_matches_exactly_the_rows_in_its_count
+    rows = @list.rows(BibTeX.open(File.join(ROOT, '_bibliography/papers.bib')))
+    filters = Object.new.extend(PaperListFilter)
+    tags = rows.flat_map { |paper| filters.venue_tags(paper).split }
+    counts = tags.group_by(&:itself).transform_values(&:size)
+    filters.venue_filters(rows).each do |group|
+      group['options'].each do |value, count|
+        assert_equal count, counts.delete("#{group['name']}-#{value.to_s.tr(' ', '-')}")
+      end
+    end
+    assert_empty counts
+  end
+
+  def test_iwqos_original_title_and_satellite_workshops
+    bib = BibTeX.parse(<<~BIB)
+      @inproceedings{main, author={Feng, Yebo}, title={Main}, abbr={IWQoS 19},
+        booktitle={IEEE/ACM International Workshop on Quality of Service}, year={2019}, pages={1-9}}
+      @inproceedings{satellite, author={Feng, Yebo}, title={Satellite}, abbr={IWQoS 19},
+        booktitle={IWQoS Workshops}, year={2019}, pages={1-9}}
+    BIB
+    main, satellite = @list.rows(bib)
+    assert_equal 'B', main['rank']
+    assert_equal 'B', main.dig('core', 'rank')
+    assert_nil satellite['rank']
+    assert_nil satellite['core']
   end
 
   def test_ranking_counts_overlap_only_across_distinct_quartiles
