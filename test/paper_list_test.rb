@@ -34,6 +34,22 @@ class PaperListTest < Minitest::Test
     assert_equal %w[alpha beta fall unknown], @list.rows(bib).map { |paper| paper['key'] }
   end
 
+  def test_visible_venue_names_in_the_list
+    rows = @list.rows(BibTeX.open(File.join(ROOT, '_bibliography/papers.bib')))
+    source = File.read(File.join(ROOT, '_pages/paperlist.html'))
+    template = Liquid::Template.parse(source.match(%r{<div class="paper-venue">.*?</div>})[0])
+    labels = rows.map do |paper|
+      text = template.render!('paper' => paper).gsub(/<[^>]+>/, '')
+      assert_includes text, paper['abbr']
+      text
+    end
+    assert_includes labels, 'Cybersecurity (CYSE)'
+    assert_includes labels, 'Network and Distributed System Security Symposium (NDSS)'
+    assert_includes labels, 'IEEE Transactions on Dependable and Secure Computing (TDSC)'
+    assert_includes labels, 'IEEE Potentials'
+    refute labels.any? { |text| text.match?(/\(([^)]+)\) \(\1\)/) }
+  end
+
   def test_site_bibliography
     bib = BibTeX.open(File.join(ROOT, '_bibliography/papers.bib'))
     rows = @list.rows(bib)

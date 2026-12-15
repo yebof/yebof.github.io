@@ -31,7 +31,7 @@ stylesheet: /assets/css/paperlist.css
     </select>
   </div>
   <div class="paper-row paper-labels" aria-hidden="true">
-    <span>No.</span><span>Date</span><span>Paper</span><span>Venue</span><span>CCF</span>
+    <span>No.</span><span>Date</span><span>Paper</span><span>CCF</span>
   </div>
   <ol>
     {% for paper in papers reversed %}
@@ -47,10 +47,10 @@ stylesheet: /assets/css/paperlist.css
               {% if author.owner %}<strong>{{ author.name | escape }}</strong>{% else %}{{ author.name | escape }}{% endif %}{% unless forloop.last %}, {% endunless %}
             {%- endfor %}
           </div>
+          <div class="paper-venue">{{ paper.venue | escape }}{% unless paper.abbr == empty or paper.venue contains paper.abbr %} <strong>({{ paper.abbr | escape }})</strong>{% endunless %}</div>
           {% if paper.first %}<span class="paper-role">{% if paper.co_first %}Co-first{% else %}First{% endif %} author</span>{% endif %}
           {% if paper.corresponding %}<span class="paper-role">Corresponding author</span>{% endif %}
         </div>
-        <span class="paper-venue" title="{{ paper.venue | escape }}">{{ paper.abbr | escape }}</span>
         <span class="paper-grade" data-grade="{{ paper.rank }}" aria-label="CCF {{ paper.rank | default: 'unassigned' }}">{{ paper.rank | default: '—' }}</span>
       </li>
     {% endfor %}

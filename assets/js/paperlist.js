@@ -7,7 +7,7 @@
   const rows = Array.from(list.children, row => ({
     row,
     tags: row.dataset.tags.split(/\s+/),
-    text: (row.textContent + ' ' + row.querySelector('.paper-venue').title).toLowerCase()
+    text: row.textContent.toLowerCase()
   }));
   const selected = { grade: new Set(), role: new Set() };
 

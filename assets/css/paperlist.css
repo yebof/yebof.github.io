@@ -56,7 +56,7 @@
 .paper-list ol { list-style: none; padding: 0; }
 .paper-row {
   display: grid;
-  grid-template-columns: 2.7rem 5.25rem minmax(0, 1fr) 6.5rem 2.5rem;
+  grid-template-columns: 2.7rem 5.25rem minmax(0, 1fr) 2.5rem;
   gap: 1rem;
   align-items: baseline;
   padding: 1.15rem 0;
@@ -68,8 +68,10 @@
 .paper-title { font-size: 1.06rem; font-weight: 500; line-height: 1.38; overflow-wrap: anywhere; }
 .paper-title a { color: var(--global-text-color); }
 .paper-title a:hover { color: var(--accent); }
-.paper-authors { margin-top: .3rem; }
-.paper-authors strong, .paper-venue { color: var(--global-text-color); font-weight: 500; }
+.paper-authors, .paper-venue { margin-top: .3rem; }
+.paper-venue { font-style: italic; overflow-wrap: anywhere; }
+.paper-authors strong, .paper-venue strong { color: var(--global-text-color); font-weight: 500; }
+.paper-venue strong { display: inline-block; font-style: normal; }
 .paper-role { display: inline-block; margin: .3rem .75rem 0 0; color: var(--accent); font-size: .8rem; font-weight: 500; }
 .paper-grade {
   justify-self: center;
@@ -89,12 +91,12 @@
   .paper-stats { grid-template-columns: repeat(3, 1fr); }
   .paper-labels { display: none; }
   .paper-list li {
-    grid-template-columns: auto auto 1fr auto;
+    grid-template-columns: auto 1fr auto;
     gap: .55rem .8rem;
     align-items: center;
   }
   .paper-info { grid-row: 2; grid-column: 1 / -1; }
-  .paper-grade { width: auto; padding: 0 .5rem; font-size: .78rem; }
+  .paper-grade { justify-self: end; width: auto; padding: 0 .5rem; font-size: .78rem; }
   .paper-grade::before { content: "CCF "; }
 }
 @media (max-width: 600px) {

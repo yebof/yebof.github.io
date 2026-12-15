@@ -33,6 +33,20 @@ class PaperList
     Date::ABBR_MONTHNAMES.index(text[0, 3].capitalize)
   end
 
+  # Book titles sometimes already include the venue code or a proceedings subtitle.
+  def venue_name(venue, abbr)
+    name = venue.gsub('\&', '&')
+    return name if abbr.empty?
+
+    code = Regexp.escape(abbr)
+    name.sub(/\s+\(#{code}(?: \d{2,4})?\)/i, '')
+        .sub(/\A#{code} \d{4} - /i, '')
+        .sub(/\A\d{4} #{code}: /i, '')
+        .sub(/ \(USENIX Security \d{2}\)\z/, '')
+        .sub(/, Proceedings, Part [IVX]+\z/, '')
+        .sub(/ \(Volume \d+: Long Papers\)\z/, '')
+  end
+
   def eligible?(entry, venue, year, month)
     return false if venue.empty? || "#{venue} #{entry[:abbr]}".match?(PREPRINT)
     return false if "#{entry[:title]} #{venue} #{entry[:abbr]} #{entry[:note]} #{entry[:type]}".match?(/\bposters?\b/i)
@@ -62,7 +76,7 @@ class PaperList
     month = month_of(entry)
     return unless year.positive? && eligible?(entry, venue, year, month)
 
-    abbr = entry[:abbr].to_s.sub(/\s+(?:20)?\d{2}(?:\s+BestPaper)?\z/i, '')
+    abbr = entry[:abbr].to_s.strip.sub(/\s+(?:20)?\d{2}(?:\s+BestPaper)?\z/i, '')
     ranks = @settings.fetch('ranks').fetch(entry.type.to_s)
     rank = ranks.find { |_, names| names.include?(abbr) }&.first
     rank = 'B' if abbr == 'FSE' && venue.match?(/Fast Software Encryption/i)
@@ -79,7 +93,7 @@ class PaperList
       'key' => entry.key, 'year' => year, 'month' => month,
       'date' => [Date::ABBR_MONTHNAMES[month || 0], year].compact.join(' '),
       'title' => entry[:title].to_s.delete('{}').gsub('\&', '&').strip, 'link' => link,
-      'venue' => venue.gsub('\&', '&'), 'abbr' => abbr.empty? ? venue : abbr, 'rank' => rank,
+      'venue' => venue_name(venue, abbr), 'abbr' => abbr, 'rank' => rank,
       'authors' => authors, 'first' => co_first || authors.first&.fetch('owner'),
       'co_first' => co_first, 'corresponding' => corresponding
     }
