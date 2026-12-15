@@ -5,10 +5,11 @@ require_relative '../_plugins/paper_list'
 class PaperListTest < Minitest::Test
   ROOT = File.expand_path('..', __dir__)
   SETTINGS = YAML.load_file(File.join(ROOT, '_data/paper_list.yml'))
+  VENUES = YAML.load_file(File.join(ROOT, '_data/venues.yml'))
   SCHOLAR = { 'first_name' => ['Yebo'], 'last_name' => ['Feng'] }.freeze
 
   def setup
-    @list = PaperList.new(SETTINGS, SCHOLAR, Date.new(2026, 12, 15))
+    @list = PaperList.new(SETTINGS, SCHOLAR, Date.new(2026, 12, 15), VENUES)
   end
 
   def article(key, fields = '')
@@ -37,18 +38,20 @@ class PaperListTest < Minitest::Test
   def test_visible_venue_names_in_the_list
     rows = @list.rows(BibTeX.open(File.join(ROOT, '_bibliography/papers.bib')))
     source = File.read(File.join(ROOT, '_pages/paperlist.html'))
-    template = Liquid::Template.parse(source.match(%r{<div class="paper-venue">.*?</div>}m)[0])
-    venues = YAML.load_file(File.join(ROOT, '_data/venues.yml'))
+    template = Liquid::Template.parse(source.match(%r{<div class="paper-venue-cell">.*?</li>}m)[0])
     site = { 'data' => { 'paper_list' => SETTINGS } }
     labels = rows.map do |paper|
-      html = template.render!('paper' => paper, 'event' => venues[paper['venue_key']], 'site' => site)
-      text = html.gsub(/<[^>]+>/, '').split.join(' ')
+      html = template.render!('paper' => paper, 'event' => VENUES[paper['venue_key']], 'journal' => paper['journal'], 'site' => site)
+      names, _, badges = html.partition('<div class="paper-ranks">')
+      text = names.gsub(/<[^>]+>/, '').split.join(' ')
       if paper['key'] == 'feng2026rulesteward'
         assert_includes text, 'NSS-SocialSec 2026 · Joint conference'
         assert_includes text, 'Network and System Security (NSS)'
         assert_includes text, 'Social Networks and Big Data (SocialSec)'
         assert_includes html, 'https://nsclab.org/nss2026/'
-        assert_includes html, 'https://portal.core.edu.au/conf-ranks/1146/'
+        assert_includes badges, 'https://portal.core.edu.au/conf-ranks/1146/'
+        assert_includes badges, '>CORE B (NSS)</a>'
+        assert_equal 1, badges.scan('data-rating="CORE-B"').size
       end
       assert_includes text, paper['abbr']
       text
@@ -81,7 +84,7 @@ class PaperListTest < Minitest::Test
     assert_equal 'B', papers.fetch('guo2025icws')['rank']
     assert_equal 'A', papers.fetch('wu2026cuttingfuse')['rank']
     assert_nil papers.fetch('li2025icdcsw')['rank']
-    assert_nil papers.fetch('li2025icdcsw')['core']
+    assert_empty papers.fetch('li2025icdcsw')['core']
     assert_equal 'Proceedings', papers.fetch('li2025icdcsw')['ei_match']
     assert_equal 'Proceedings', papers.fetch('feng2022osnfp')['ei_match']
     assert_equal 'Series only', papers.fetch('li2024logparser')['ei_match']
@@ -89,27 +92,40 @@ class PaperListTest < Minitest::Test
     assert_nil papers.fetch('liang2026synerfuzz')['ei_match']
     assert_equal 'Proceedings', papers.fetch('sun2025ase')['ei_match']
     assert_empty SETTINGS.fetch('ei').keys - papers.keys
-    assert_nil papers.fetch('feng2026rulesteward')['core']
-    assert_equal 'A*', papers.fetch('wu2026cuttingfuse').dig('core', 'rank')
-    assert_equal 'Australasian B', papers.fetch('li2026acisp').dig('core', 'rank')
-    assert_equal 'A*', papers.fetch('sun2025eliminatingbackdoors').dig('core', 'rank')
+    assert_equal [{ 'rank' => 'B', 'id' => 1146, 'member' => 'NSS' }], papers.fetch('feng2026rulesteward')['core']
+    assert_equal 'A*', papers.fetch('wu2026cuttingfuse').dig('core', 0, 'rank')
+    assert_equal 'Australasian B', papers.fetch('li2026acisp').dig('core', 0, 'rank')
+    assert_equal 'A*', papers.fetch('sun2025eliminatingbackdoors').dig('core', 0, 'rank')
     assert_equal 'ESCI', papers.fetch('wu2026cybersecurity').dig('journal', 'index')
     assert_equal 3, papers.fetch('wu2026cybersecurity').dig('journal', 'cas')
     assert_equal %w[Q1 Q2], papers.fetch('shi2026decentralized').dig('journal', 'jcr')
-    assert_equal({ 'rank' => 'A*', 'id' => 411 }, papers.fetch('rao2026pdce')['core'])
-    assert_equal({ 'rank' => 'B', 'id' => 445 }, papers.fetch('shi2026decentralized')['core'])
-    assert_nil papers.fetch('wu2026cybersecurity')['core']
+    assert_equal [{ 'rank' => 'A*', 'id' => 411 }], papers.fetch('rao2026pdce')['core']
+    assert_equal [{ 'rank' => 'B', 'id' => 445 }], papers.fetch('shi2026decentralized')['core']
+    assert_empty papers.fetch('wu2026cybersecurity')['core']
     assert_equal 'Journal', papers.fetch('feng2022ubri')['kind']
     assert_equal 'Conference', papers.fetch('feng2026rulesteward')['kind']
     refute rows.any? { |paper| paper['kind'] == 'Journal' && paper['ei_match'] }
   end
 
+  def test_joint_conference_takes_the_union_of_core_grades_once_per_paper
+    venues = { 'Joint 26' => { 'joint' => %w[NSS IWQoS RAID Unranked] } }
+    bib = BibTeX.parse(<<~BIB)
+      @inproceedings{joint, author={Feng, Yebo}, title={Test}, abbr={Joint 26},
+        booktitle={Joint conference}, year={2026}, status={accepted}}
+    BIB
+    rows = PaperList.new(SETTINGS, SCHOLAR, Date.new(2026, 12, 15), venues).rows(bib)
+    filters = Object.new.extend(PaperListFilter)
+    assert_equal 1, rows.size
+    assert_equal %w[Type-Conference CORE-B CORE-A], filters.venue_tags(rows.first).split
+    assert_equal [['A', 1], ['B', 1]], filters.venue_filters(rows).find { |g| g['name'] == 'CORE' }['options']
+  end
+
   def test_conference_sources_and_wos_order
     rows = [
       { 'kind' => 'Journal', 'journal' => { 'index' => 'ESCI' } },
-      { 'kind' => 'Journal', 'core' => { 'rank' => 'A' }, 'journal' => { 'index' => 'SCIE', 'cas' => 2, 'jcr' => %w[Q1 Q2] } },
+      { 'kind' => 'Journal', 'core' => [{ 'rank' => 'A' }], 'journal' => { 'index' => 'SCIE', 'cas' => 2, 'jcr' => %w[Q1 Q2] } },
       { 'ei_match' => 'Series only' },
-      { 'kind' => 'Conference', 'ei_match' => 'Proceedings', 'core' => { 'rank' => 'A' } },
+      { 'kind' => 'Conference', 'ei_match' => 'Proceedings', 'core' => [{ 'rank' => 'A' }] },
       { 'ei_match' => 'Proceedings' }
     ]
     groups = Object.new.extend(PaperListFilter).venue_filters(rows)
@@ -142,15 +158,15 @@ class PaperListTest < Minitest::Test
     BIB
     main, satellite = @list.rows(bib)
     assert_equal 'B', main['rank']
-    assert_equal 'B', main.dig('core', 'rank')
+    assert_equal 'B', main.dig('core', 0, 'rank')
     assert_nil satellite['rank']
-    assert_nil satellite['core']
+    assert_empty satellite['core']
   end
 
   def test_ranking_counts_overlap_only_across_distinct_quartiles
     rows = [
       { 'journal' => { 'index' => 'SCIE', 'cas' => 2, 'jcr' => %w[Q1 Q1 Q2] } },
-      { 'core' => { 'rank' => 'A*' } },
+      { 'core' => [{ 'rank' => 'A*' }] },
       {}
     ]
     groups = Object.new.extend(PaperListFilter).venue_filters(rows)

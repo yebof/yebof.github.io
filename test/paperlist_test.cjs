@@ -55,10 +55,10 @@ function paperList(order = 'desc', extraRows = []) {
   };
 }
 
-test('joint conference aliases match one record without inheriting a member grade', () => {
-  const { search, click, expectRows } = paperList('desc', [
-    { dataset: { abbr: 'NSS-SocialSec', joint: 'NSS|SocialSec', tags: 'first' }, textContent: 'RuleSteward' },
-    { dataset: { abbr: 'NSS', tags: 'CORE-B' }, textContent: 'Standalone conference' }
+test('joint conference aliases and member ratings select the same paper once', () => {
+  const { search, click, expectRows, buttons } = paperList('desc', [
+    { dataset: { abbr: 'NSS-SocialSec', joint: 'NSS|SocialSec', tags: 'first Type-Conference CORE-B' }, textContent: 'RuleSteward CORE B (NSS)' },
+    { dataset: { abbr: 'NSS', tags: 'Type-Conference CORE-B' }, textContent: 'Standalone conference' }
   ]);
   search('NSS');
   expectRows('NSS-SocialSec', 'NSS');
@@ -67,6 +67,13 @@ test('joint conference aliases match one record without inheriting a member grad
     expectRows('NSS-SocialSec');
   }
   click('first');
+  expectRows('NSS-SocialSec');
+  click('CORE-B');
+  expectRows('NSS-SocialSec');
+  search('SocialSec CORE B');
+  expectRows('NSS-SocialSec');
+  click('Type-Conference', 'CORE-A');
+  assert.equal(buttons['CORE-B'].count.textContent, 2);
   expectRows('NSS-SocialSec');
   click('CORE-B');
   expectRows();

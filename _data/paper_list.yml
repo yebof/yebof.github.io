@@ -11,7 +11,8 @@ ranks:
     C: [GLOBECOM, ASIACCS, ACISP, FC, PAM]
 
 # ICORE 2026. The id links to the matching conference in the CORE portal.
-# No parent conference ranks for workshops or unconfirmed joint tracks.
+# Joint conferences use the union of member ranks from venues.yml.
+# Workshops do not inherit the parent conference rank.
 core:
   ACISP:      {rank: Australasian B, id: 212}
   ACL:        {rank: A*, id: 196}

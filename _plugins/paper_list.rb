@@ -12,8 +12,9 @@ class PaperList
     ieeexplore\.ieee\.org/(abstract/)?document/
   )}ix
 
-  def initialize(settings, scholar, today)
+  def initialize(settings, scholar, today, venues)
     @settings = settings
+    @venues = venues
     @owner = corresponding_author_key('first' => scholar['first_name'].first, 'last' => scholar['last_name'].first)
     @today = today
   end
@@ -85,17 +86,24 @@ class PaperList
     end
     ranks = @settings.fetch('ranks').fetch(entry.type.to_s)
     rank = ranks.find { |_, names| names.include?(abbr) }&.first
+    core = []
     if entry.type == :article
       journal = @settings.dig('journals', abbr)
-      core = @settings.dig('core_journals', abbr)
+      core = [@settings.dig('core_journals', abbr)].compact
     elsif abbr == 'FSE' && venue.match?(/Fast Software Encryption/i)
       rank = 'B'
-      core = { 'rank' => 'B', 'id' => 1475 }
+      core = [{ 'rank' => 'B', 'id' => 1475 }]
     # The CCF directory uses IWQoS's original "Workshop" name for the main event.
     elsif venue.match?(/\bworkshops?\b/i) && !(abbr == 'IWQoS' && venue.match?(/International Workshop on Quality of Service/i))
       rank = nil
+    elsif @venues.dig(venue_key, 'joint')
+      # Keep the source conference on each badge. Filter labels deduplicate ranks.
+      core = @venues[venue_key]['joint'].uniq.map do |code|
+        rating = @settings.dig('core', code)
+        rating.merge('member' => code) if rating
+      end.compact
     else
-      core = @settings.dig('core', abbr)
+      core = [@settings.dig('core', abbr)].compact
     end
     authors = entry.author.to_a.map do |author|
       name = { 'first' => author.first.to_s, 'last' => author.last.to_s }
@@ -128,7 +136,7 @@ module PaperListFilter
   def venue_labels(paper)
     {
       'Type' => paper['kind'],
-      'CORE' => paper.dig('core', 'rank'),
+      'CORE' => Array(paper['core']).map { |rating| rating['rank'] },
       'CAS' => paper.dig('journal', 'cas'),
       'JCR' => paper.dig('journal', 'jcr'),
       'WoS' => paper.dig('journal', 'index'),
@@ -157,11 +165,11 @@ module PaperListFilter
     end.reject { |group| group['options'].empty? }
   end
 
-  def listed_papers(settings)
+  def listed_papers(settings, venues)
     site = @context.registers[:site]
     scholar = site.config.fetch('scholar')
     path = File.join(site.source, scholar.fetch('source'), scholar.fetch('bibliography'))
-    PaperList.new(settings, scholar, site.time.to_date).rows(BibTeX.open(path))
+    PaperList.new(settings, scholar, site.time.to_date, venues).rows(BibTeX.open(path))
   end
 end
 
