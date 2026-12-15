@@ -53,7 +53,7 @@ stylesheet: /assets/css/paperlist.css
     </select>
   </div>
   <div class="paper-row paper-labels" aria-hidden="true">
-    <span>No.</span><span>Date</span><span>Paper</span><span>CCF</span>
+    <span>No.</span><span>Date</span><span>Paper</span><span>Venue</span>
   </div>
   <ol>
     {% for paper in papers reversed %}
@@ -71,21 +71,30 @@ stylesheet: /assets/css/paperlist.css
               {% if author.owner %}<strong>{{ author.name | escape }}</strong>{% else %}{{ author.name | escape }}{% endif %}{% unless forloop.last %}, {% endunless %}
             {%- endfor %}
           </div>
-          <div class="paper-venue">{{ paper.venue | escape }}{% unless paper.abbr == empty or paper.venue contains paper.abbr %} <strong>({{ paper.abbr | escape }})</strong>{% endunless %}</div>
-          {% if paper.core %}
-            <a class="paper-ranks" href="https://portal.core.edu.au/conf-ranks/{{ paper.core.id }}/" title="View ICORE 2026 record"><span>CORE {{ paper.core.rank }}</span></a>
-          {% elsif journal %}
-            <a class="paper-ranks" href="https://www.ablesci.com/journal/detail?id={{ journal.id }}" title="View journal rankings on AbleSci">
-              <span>{{ journal.index }}</span>
-              <span>CAS {{ journal.cas }}</span>
-              <span>JCR {{ journal.jcr | join: ' / ' }}</span>
-            </a>
-            {% if journal.subjects %}<small class="paper-subjects">{{ journal.subjects | escape }}</small>{% endif %}
-          {% endif %}
           {% if paper.first %}<span class="paper-role">{% if paper.co_first %}Co-first{% else %}First{% endif %} author</span>{% endif %}
           {% if paper.corresponding %}<span class="paper-role">Corresponding author</span>{% endif %}
         </div>
-        <span class="paper-grade" data-grade="{{ paper.rank }}" aria-label="CCF {{ paper.rank | default: 'unassigned' }}">{{ paper.rank | default: '—' }}</span>
+        <div class="paper-venue-cell">
+          <div class="paper-venue">{{ paper.venue | escape }}{% unless paper.abbr == empty or paper.venue contains paper.abbr %} <strong>({{ paper.abbr | escape }})</strong>{% endunless %}</div>
+          {% if paper.rank or paper.core or journal %}
+            <div class="paper-ranks">
+              {% if paper.rank %}
+                <a data-rating="CCF-{{ paper.rank }}" href="{{ site.data.paper_list.directory }}" title="View the 2026 CCF directory">CCF {{ paper.rank }}</a>
+              {% endif %}
+              {% if paper.core %}
+                <a data-rating="CORE-{{ paper.core.rank | replace: '*', 'star' | replace: ' ', '-' }}" href="https://portal.core.edu.au/conf-ranks/{{ paper.core.id }}/" title="View ICORE 2026 record">CORE {{ paper.core.rank }}</a>
+              {% elsif journal %}
+                {% assign journal_url = 'https://www.ablesci.com/journal/detail?id=' | append: journal.id %}
+                <a data-rating="{{ journal.index }}" href="{{ journal_url }}" title="View Web of Science index on AbleSci">{{ journal.index }}</a>
+                <a data-rating="CAS-{{ journal.cas }}" href="{{ journal_url }}" title="View CAS 2025 tier on AbleSci">CAS {{ journal.cas }}</a>
+                {% for quartile in journal.jcr %}
+                  <a data-rating="JCR-{{ quartile }}" href="{{ journal_url }}" title="View JCR 2026 quartiles on AbleSci">JCR {{ quartile }}</a>
+                {% endfor %}
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if journal.subjects %}<small class="paper-subjects">{{ journal.subjects | escape }}</small>{% endif %}
+        </div>
       </li>
     {% endfor %}
   </ol>
