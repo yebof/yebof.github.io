@@ -32,6 +32,32 @@ core:
   USENIX SEC: {rank: A*, id: 1841}
   WWW:        {rank: A*, id: 1548}
 
+# Elsevier Compendex Source List, 7 August 2026. Match published conference
+# papers by citation key, never by acronym alone. Prefer the exact edition
+# (NON-SERIALS, ISBN) over a series match (SERIALS, ISSN).
+ei_directory: https://www.elsevier.com/products/engineering-village/databases/compendex
+ei:
+  feng2019botflowmon: {isbn: "9781538671177"}
+  feng2020appddos: {isbn: "9781728168876"}
+  feng2022osnfp: {isbn: "9781665435406"}
+  li2023drawbridge: {isbn: "9798350339451"}
+  arora2024secplf: {isbn: "9798400704826"}
+  xie2024defort: {isbn: "9798400706127"}
+  hernandez2025icbc: {isbn: "9798331541354"}
+  li2025icdcsw: {isbn: "9798331517250"}
+  li2025raid: {isbn: "9798331566036"}
+  qiao2025ccs: {isbn: "9798400715259"}
+  sun2025ase: {isbn: "9798350357332"}
+  luo2026www: {isbn: "9798400723070"}
+  "10.1007/978-3-030-59621-7_6": {issn: "1865-0929"} # CCIS 1271
+  li2024logparser: {issn: "2334-0983"} # GLOBECOM
+  luo2025piercing: {issn: "0302-9743"} # LNCS 15752
+  wang2025llms: {issn: "0270-5257"} # ICSE
+  guo2025icws: {issn: "2836-3876"} # ICWS
+  yildiz2025acl: {issn: "0736-587X"} # ACL
+  li2025dspp: {issn: "0302-9743"} # LNCS 16176
+  li2026acisp: {issn: "0302-9743"} # LNCS 16793
+
 # Journal snapshot. CAS major category (2025), WoS index and unique JIF
 # quartiles across all subjects (JCR 2026 release, 2025 data). IDs are
 # public AbleSci journal records. Do not substitute JCI or SJR quartiles.

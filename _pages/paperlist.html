@@ -21,7 +21,7 @@ stylesheet: /assets/css/paperlist.css
     <button type="button" data-group="role" data-filter="corresponding" aria-pressed="false">Corresponding<strong>{{ papers | where: 'corresponding', true | size }}</strong></button>
   </div>
   <details class="venue-filters">
-    <summary>More filters <span>CORE · Web of Science · CAS · JCR</span></summary>
+    <summary>More filters <span>CORE · EI · Web of Science · CAS · JCR</span></summary>
     {% assign groups = papers | venue_filters %}
     {% for group in groups %}
       {% unless group.options == empty %}
@@ -35,7 +35,9 @@ stylesheet: /assets/css/paperlist.css
         </div>
       {% endunless %}
     {% endfor %}
-    <p class="paper-note">CORE filters conferences. WoS, CAS and JCR filter journals. Selecting one type clears the other type’s filters.</p>
+    <p class="paper-note">CORE and EI filter conferences. WoS, CAS and JCR filter journals. Switching types clears the other type’s filters.</p>
+    <p class="paper-note">EI matches the specific proceedings or only the publication series in the
+      <a href="{{ site.data.paper_list.ei_directory }}">Compendex source list</a> (August 2026). Neither match confirms individual paper indexing.</p>
   </details>
   <div class="paper-results">
     <div role="status" aria-live="polite" aria-atomic="true">
@@ -59,7 +61,7 @@ stylesheet: /assets/css/paperlist.css
     {% for paper in papers reversed %}
       {% assign journal = paper.journal %}
       {% capture venue_tags %}{% if paper.core %}CORE-{{ paper.core.rank | replace: ' ', '-' }}{% elsif journal %}WoS-{{ journal.index }} CAS-{{ journal.cas }}{% for q in journal.jcr %} JCR-{{ q }}{% endfor %}{% endif %}{% endcapture %}
-      <li class="paper-row" data-tags="{{ paper.rank }}{% if paper.first %} first{% endif %}{% if paper.corresponding %} corresponding{% endif %} {{ venue_tags }}">
+      <li class="paper-row" data-tags="{{ paper.rank }}{% if paper.first %} first{% endif %}{% if paper.corresponding %} corresponding{% endif %} {{ venue_tags }}{% if paper.ei_match %} EI-{{ paper.ei_match | replace: ' ', '-' }}{% endif %}">
         <span class="paper-number">#{{ forloop.rindex }}</span>
         <span class="paper-date">{{ paper.date }}</span>
         <div class="paper-info">
@@ -76,14 +78,18 @@ stylesheet: /assets/css/paperlist.css
         </div>
         <div class="paper-venue-cell">
           <div class="paper-venue">{{ paper.venue | escape }}{% unless paper.abbr == empty or paper.venue contains paper.abbr %} <strong>({{ paper.abbr | escape }})</strong>{% endunless %}</div>
-          {% if paper.rank or paper.core or journal %}
+          {% if paper.rank or paper.core or paper.ei_match or journal %}
             <div class="paper-ranks">
               {% if paper.rank %}
                 <a data-rating="CCF-{{ paper.rank }}" href="{{ site.data.paper_list.directory }}" title="View the 2026 CCF directory">CCF {{ paper.rank }}</a>
               {% endif %}
               {% if paper.core %}
                 <a data-rating="CORE-{{ paper.core.rank | replace: '*', 'star' | replace: ' ', '-' }}" href="https://portal.core.edu.au/conf-ranks/{{ paper.core.id }}/" title="View ICORE 2026 record">CORE {{ paper.core.rank }}</a>
-              {% elsif journal %}
+              {% endif %}
+              {% if paper.ei_match %}
+                <a data-rating="EI-{{ paper.ei_match | replace: ' ', '-' }}" href="{{ site.data.paper_list.ei_directory }}" title="Compendex source list · {% if paper.ei.isbn %}ISBN {{ paper.ei.isbn }}{% else %}ISSN {{ paper.ei.issn }}{% endif %}">EI {{ paper.ei_match }}</a>
+              {% endif %}
+              {% if journal %}
                 {% assign journal_url = 'https://www.ablesci.com/journal/detail?id=' | append: journal.id %}
                 <a data-rating="{{ journal.index }}" href="{{ journal_url }}" title="View Web of Science index on AbleSci">{{ journal.index }}</a>
                 <a data-rating="CAS-{{ journal.cas }}" href="{{ journal_url }}" title="View CAS 2025 tier on AbleSci">CAS {{ journal.cas }}</a>

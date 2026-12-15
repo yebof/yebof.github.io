@@ -72,6 +72,13 @@ class PaperListTest < Minitest::Test
     assert_equal 'A', papers.fetch('wu2026cuttingfuse')['rank']
     assert_nil papers.fetch('li2025icdcsw')['rank']
     assert_nil papers.fetch('li2025icdcsw')['core']
+    assert_equal 'Proceedings', papers.fetch('li2025icdcsw')['ei_match']
+    assert_equal 'Proceedings', papers.fetch('feng2022osnfp')['ei_match']
+    assert_equal 'Series only', papers.fetch('li2024logparser')['ei_match']
+    assert_nil papers.fetch('jia2026seeing')['ei_match']
+    assert_nil papers.fetch('liang2026synerfuzz')['ei_match']
+    assert_equal 'Proceedings', papers.fetch('sun2025ase')['ei_match']
+    assert_empty SETTINGS.fetch('ei').keys - papers.keys
     assert_nil papers.fetch('feng2026rulesteward')['core']
     assert_equal 'A*', papers.fetch('wu2026cuttingfuse').dig('core', 'rank')
     assert_equal 'Australasian B', papers.fetch('li2026acisp').dig('core', 'rank')
@@ -80,6 +87,20 @@ class PaperListTest < Minitest::Test
     assert_equal 3, papers.fetch('wu2026cybersecurity').dig('journal', 'cas')
     assert_equal %w[Q1 Q2], papers.fetch('shi2026decentralized').dig('journal', 'jcr')
     refute rows.any? { |paper| paper['core'] && paper['journal'] }
+  end
+
+  def test_conference_sources_and_wos_order
+    rows = [
+      { 'journal' => { 'index' => 'ESCI' } },
+      { 'journal' => { 'index' => 'SCIE' } },
+      { 'ei_match' => 'Series only' },
+      { 'ei_match' => 'Proceedings', 'core' => { 'rank' => 'A' } },
+      { 'ei_match' => 'Proceedings' }
+    ]
+    groups = Object.new.extend(PaperListFilter).venue_filters(rows)
+    options = groups.map { |g| [g['name'], g['options']] }.to_h
+    assert_equal [['SCIE', 1], ['ESCI', 1]], options['WoS']
+    assert_equal [['Proceedings', 2], ['Series only', 1]], options['EI']
   end
 
   def test_ranking_counts_overlap_only_across_distinct_quartiles

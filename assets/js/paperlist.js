@@ -9,8 +9,10 @@
     tags: row.dataset.tags.split(/\s+/),
     text: row.textContent.toLowerCase()
   }));
+  const conferenceGroups = ['CORE', 'EI'];
   const journalGroups = ['WoS', 'CAS', 'JCR'];
-  const selected = { grade: new Set(), role: new Set(), CORE: new Set(), WoS: new Set(), CAS: new Set(), JCR: new Set() };
+  const venueGroups = [...conferenceGroups, ...journalGroups];
+  const selected = Object.fromEntries(['grade', 'role', ...venueGroups].map(name => [name, new Set()]));
   const extraLabel = root.querySelector('.venue-filters summary span');
   const defaultLabel = extraLabel.textContent;
   const resultCount = root.querySelector('.paper-count strong');
@@ -29,7 +31,7 @@
     const query = search.value.trim();
     const terms = query.toLowerCase().split(/\s+/);
     const groups = Object.values(selected).filter(group => group.size);
-    const extra = ['CORE', ...journalGroups].flatMap(name => Array.from(selected[name]));
+    const extra = venueGroups.flatMap(name => Array.from(selected[name]));
     extraLabel.textContent = extra.length ? extra.map(filterLabel).join(' · ') : defaultLabel;
     buttons.forEach(button => {
       const { group, filter } = button.dataset;
@@ -64,8 +66,8 @@
   buttons.forEach(button => button.addEventListener('click', () => {
     const { group, filter } = button.dataset;
     if (filter === 'all') return clearFilters();
-    if (group === 'CORE') journalGroups.forEach(name => selected[name].clear());
-    if (journalGroups.includes(group)) selected.CORE.clear();
+    if (conferenceGroups.includes(group)) journalGroups.forEach(name => selected[name].clear());
+    if (journalGroups.includes(group)) conferenceGroups.forEach(name => selected[name].clear());
     const values = selected[group];
     if (values.has(filter)) values.delete(filter);
     else values.add(filter);
