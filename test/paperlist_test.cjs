@@ -3,27 +3,32 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function paperList(order = 'desc') {
+function paperList(order = 'desc', extraRows = []) {
   const control = (props = {}) => ({
     addEventListener(name, fn) { this[name] = fn; },
     setAttribute(name, value) { this[name] = String(value); },
     ...props
   });
   const groups = {
-    grade: ['A', 'B'], role: ['first', 'corresponding'], CORE: ['CORE-A*', 'CORE-A'],
+    grade: ['A', 'B'], role: ['first', 'corresponding'], Type: ['Type-Conference', 'Type-Journal'],
+    CORE: ['CORE-A*', 'CORE-A', 'CORE-B'],
     CAS: ['CAS-1', 'CAS-2'], JCR: ['JCR-Q1', 'JCR-Q2'], WoS: ['WoS-SCIE', 'WoS-ESCI'],
     EI: ['EI-Proceedings', 'EI-Series-only']
   };
   const buttons = { all: control({ dataset: { filter: 'all' } }) };
   for (const [group, tags] of Object.entries(groups)) {
-    for (const filter of tags) buttons[filter] = control({ dataset: { group, filter } });
+    for (const filter of tags) {
+      const count = {};
+      buttons[filter] = control({ dataset: { group, filter }, count, querySelector: () => count });
+    }
   }
   const rows = [
-    ['TOIT', 'A first corresponding CAS-1 JCR-Q1 JCR-Q2 WoS-SCIE', 'A rule-based model 2026'],
-    ['MIR', 'B first CAS-2 JCR-Q1 WoS-ESCI', 'New insights 2025'],
-    ['ASE', 'A CORE-A* EI-Proceedings', 'Methods 2024'],
-    ['RAID', 'B corresponding CORE-A EI-Series-only', 'Measurement 2023']
-  ].map(([abbr, tags, title]) => ({ dataset: { abbr, tags }, textContent: title + ' ' + abbr + ' CCF ' + tags.replaceAll('-', ' ') }));
+    ['TOIT', 'A first corresponding Type-Journal CORE-B CAS-1 JCR-Q1 JCR-Q2 WoS-SCIE', 'A rule-based model (2020) 2026'],
+    ['MIR', 'B first Type-Journal CAS-2 JCR-Q1 WoS-ESCI', 'New insights 2025'],
+    ['ASE', 'A Type-Conference CORE-A* EI-Proceedings', 'Methods 2024'],
+    ['RAID', 'B corresponding Type-Conference CORE-A EI-Series-only', 'Measurement 2023']
+  ].map(([abbr, tags, title]) => ({ dataset: { abbr, tags, year: title.slice(-4) }, textContent: title + ' ' + abbr + ' CCF ' + tags.replaceAll('-', ' ') }));
+  rows.push(...extraRows);
   const count = {}, criteria = { textContent: 'Hint' }, reset = control(), input = control({ value: '' });
   const summary = { textContent: 'More filters' }, empty = {}, select = control({ value: order });
   const ol = {
@@ -49,6 +54,52 @@ function paperList(order = 'desc') {
     sort(value) { select.value = value; select.change(); }
   };
 }
+
+test('joint conference aliases match one record without inheriting a member grade', () => {
+  const { search, click, expectRows } = paperList('desc', [
+    { dataset: { abbr: 'NSS-SocialSec', joint: 'NSS|SocialSec', tags: 'first' }, textContent: 'RuleSteward' },
+    { dataset: { abbr: 'NSS', tags: 'CORE-B' }, textContent: 'Standalone conference' }
+  ]);
+  search('NSS');
+  expectRows('NSS-SocialSec', 'NSS');
+  for (const query of ['NSS-SocialSec', 'socialsec', 'NSS SocialSec', 'NSS RuleSteward']) {
+    search(query);
+    expectRows('NSS-SocialSec');
+  }
+  click('first');
+  expectRows('NSS-SocialSec');
+  click('CORE-B');
+  expectRows();
+});
+
+test('CORE covers both venue types and stays active with journal and conference criteria', () => {
+  const { click, expectRows, search, buttons } = paperList();
+  assert.equal(buttons['CORE-A'].count.textContent, 1);
+  click('CORE-B', 'CORE-A');
+  expectRows('TOIT', 'RAID');
+  click('Type-Journal', 'JCR-Q1', 'CAS-1', 'WoS-SCIE');
+  expectRows('TOIT');
+  assert.equal(buttons['CORE-A'].count.textContent, 0);
+  assert.equal(buttons['CORE-B'].count.textContent, 1);
+  click('Type-Conference');
+  expectRows('RAID');
+  assert.equal(buttons['CORE-A'].count.textContent, 1);
+  assert.equal(buttons['CORE-B'].count.textContent, 0);
+  assert.equal(buttons['Type-Journal']['aria-pressed'], 'false');
+  click('WoS-SCIE');
+  expectRows('TOIT');
+  click('EI-Series-only');
+  expectRows('RAID');
+  click('all');
+  search('CORE 2020');
+  expectRows('TOIT');
+  search('2020');
+  expectRows();
+  search('CORE 2026');
+  expectRows('ASE', 'RAID');
+  search('journal CORE B');
+  expectRows('TOIT');
+});
 
 test('same-group selections form a union, intersections and overlaps count a paper once', () => {
   const { click, expectRows, criteria, buttons, reset, search } = paperList();
@@ -79,12 +130,12 @@ test('switching types clears only incompatible filters and updates the summary',
   assert.equal(criteria.textContent, 'CORE A + (EI Proceedings or EI Series only)');
   click('corresponding', 'B', 'WoS-ESCI', 'CAS-2', 'JCR-Q1');
   expectRows();
-  assert.equal(summary.textContent, 'CAS 2 · JCR Q1 · WoS ESCI');
-  assert.equal(buttons['CORE-A']['aria-pressed'], 'false');
+  assert.equal(summary.textContent, 'CORE A · CAS 2 · JCR Q1 · WoS ESCI');
+  assert.equal(buttons['CORE-A']['aria-pressed'], 'true');
   assert.equal(buttons['EI-Series-only']['aria-pressed'], 'false');
   click('EI-Series-only');
   expectRows('RAID');
-  assert.equal(criteria.textContent, 'CCF B + Corresponding + EI Series only');
+  assert.equal(criteria.textContent, 'CCF B + Corresponding + CORE A + EI Series only');
   search('no match');
   click('all');
   expectRows('TOIT', 'MIR', 'ASE', 'RAID');

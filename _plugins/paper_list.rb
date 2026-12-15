@@ -76,7 +76,8 @@ class PaperList
     month = month_of(entry)
     return unless year.positive? && eligible?(entry, venue, year, month)
 
-    abbr = entry[:abbr].to_s.strip.sub(/\s+(?:20)?\d{2}(?:\s+BestPaper)?\z/i, '')
+    venue_key = entry[:abbr].to_s.strip
+    abbr = venue_key.sub(/\s+(?:20)?\d{2}(?:\s+BestPaper)?\z/i, '')
     ei = @settings.dig('ei', entry.key) if entry.type == :inproceedings
     if ei
       ei_match = 'Series only' if ei['issn']
@@ -86,6 +87,7 @@ class PaperList
     rank = ranks.find { |_, names| names.include?(abbr) }&.first
     if entry.type == :article
       journal = @settings.dig('journals', abbr)
+      core = @settings.dig('core_journals', abbr)
     elsif abbr == 'FSE' && venue.match?(/Fast Software Encryption/i)
       rank = 'B'
       core = { 'rank' => 'B', 'id' => 1475 }
@@ -107,7 +109,8 @@ class PaperList
       'key' => entry.key, 'year' => year, 'month' => month,
       'date' => [Date::ABBR_MONTHNAMES[month || 0], year].compact.join(' '),
       'title' => entry[:title].to_s.delete('{}').gsub('\&', '&').strip, 'link' => link,
-      'venue' => venue_name(venue, abbr), 'abbr' => abbr, 'rank' => rank,
+      'venue' => venue_name(venue, abbr), 'venue_key' => venue_key, 'abbr' => abbr, 'rank' => rank,
+      'kind' => entry.type == :article ? 'Journal' : 'Conference',
       'core' => core, 'journal' => journal, 'ei' => ei, 'ei_match' => ei_match,
       'authors' => authors, 'first' => co_first || authors.first&.fetch('owner'),
       'co_first' => co_first, 'corresponding' => corresponding
@@ -124,6 +127,7 @@ module PaperListFilter
   # The group order, option counts and row tags all use the same metadata.
   def venue_labels(paper)
     {
+      'Type' => paper['kind'],
       'CORE' => paper.dig('core', 'rank'),
       'CAS' => paper.dig('journal', 'cas'),
       'JCR' => paper.dig('journal', 'jcr'),

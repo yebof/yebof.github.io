@@ -37,9 +37,19 @@ class PaperListTest < Minitest::Test
   def test_visible_venue_names_in_the_list
     rows = @list.rows(BibTeX.open(File.join(ROOT, '_bibliography/papers.bib')))
     source = File.read(File.join(ROOT, '_pages/paperlist.html'))
-    template = Liquid::Template.parse(source.match(%r{<div class="paper-venue">.*?</div>})[0])
+    template = Liquid::Template.parse(source.match(%r{<div class="paper-venue">.*?</div>}m)[0])
+    venues = YAML.load_file(File.join(ROOT, '_data/venues.yml'))
+    site = { 'data' => { 'paper_list' => SETTINGS } }
     labels = rows.map do |paper|
-      text = template.render!('paper' => paper).gsub(/<[^>]+>/, '')
+      html = template.render!('paper' => paper, 'event' => venues[paper['venue_key']], 'site' => site)
+      text = html.gsub(/<[^>]+>/, '').split.join(' ')
+      if paper['key'] == 'feng2026rulesteward'
+        assert_includes text, 'NSS-SocialSec 2026 · Joint conference'
+        assert_includes text, 'Network and System Security (NSS)'
+        assert_includes text, 'Social Networks and Big Data (SocialSec)'
+        assert_includes html, 'https://nsclab.org/nss2026/'
+        assert_includes html, 'https://portal.core.edu.au/conf-ranks/1146/'
+      end
       assert_includes text, paper['abbr']
       text
     end
@@ -86,20 +96,26 @@ class PaperListTest < Minitest::Test
     assert_equal 'ESCI', papers.fetch('wu2026cybersecurity').dig('journal', 'index')
     assert_equal 3, papers.fetch('wu2026cybersecurity').dig('journal', 'cas')
     assert_equal %w[Q1 Q2], papers.fetch('shi2026decentralized').dig('journal', 'jcr')
-    refute rows.any? { |paper| paper['core'] && paper['journal'] }
+    assert_equal({ 'rank' => 'A*', 'id' => 411 }, papers.fetch('rao2026pdce')['core'])
+    assert_equal({ 'rank' => 'B', 'id' => 445 }, papers.fetch('shi2026decentralized')['core'])
+    assert_nil papers.fetch('wu2026cybersecurity')['core']
+    assert_equal 'Journal', papers.fetch('feng2022ubri')['kind']
+    assert_equal 'Conference', papers.fetch('feng2026rulesteward')['kind']
+    refute rows.any? { |paper| paper['kind'] == 'Journal' && paper['ei_match'] }
   end
 
   def test_conference_sources_and_wos_order
     rows = [
-      { 'journal' => { 'index' => 'ESCI' } },
-      { 'journal' => { 'index' => 'SCIE', 'cas' => 2, 'jcr' => %w[Q1 Q2] } },
+      { 'kind' => 'Journal', 'journal' => { 'index' => 'ESCI' } },
+      { 'kind' => 'Journal', 'core' => { 'rank' => 'A' }, 'journal' => { 'index' => 'SCIE', 'cas' => 2, 'jcr' => %w[Q1 Q2] } },
       { 'ei_match' => 'Series only' },
-      { 'ei_match' => 'Proceedings', 'core' => { 'rank' => 'A' } },
+      { 'kind' => 'Conference', 'ei_match' => 'Proceedings', 'core' => { 'rank' => 'A' } },
       { 'ei_match' => 'Proceedings' }
     ]
     groups = Object.new.extend(PaperListFilter).venue_filters(rows)
     options = groups.map { |g| [g['name'], g['options']] }.to_h
-    assert_equal %w[CORE CAS JCR WoS EI], options.keys
+    assert_equal %w[Type CORE CAS JCR WoS EI], options.keys
+    assert_equal [['A', 2]], options['CORE']
     assert_equal [['SCIE', 1], ['ESCI', 1]], options['WoS']
     assert_equal [['Proceedings', 2], ['Series only', 1]], options['EI']
   end

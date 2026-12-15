@@ -28,9 +28,26 @@ core:
   IWQoS:      {rank: B, id: 717}
   NDSS:       {rank: A*, id: 1840}
   NeurIPS:    {rank: A*, id: 98}
+  NSS:        {rank: B, id: 1146}
   RAID:       {rank: A, id: 1408}
   USENIX SEC: {rank: A*, id: 1841}
   WWW:        {rank: A*, id: 1548}
+
+# CORE's final journal list (2020, discontinued 2022). Matched by ISSN
+# and title in https://portal.core.edu.au/jnl-ranks/ . IDs are journal IDs.
+core_journals:
+  COMNET: {rank: A, id: 446}
+  CSUR:   {rank: A*, id: 356}
+  FGCS:   {rank: A, id: 449}
+  JSA:    {rank: B, id: 380}
+  TDSC:   {rank: A, id: 348}
+  TIFS:   {rank: A, id: 285}
+  TKDE:   {rank: A*, id: 415}
+  TMC:    {rank: A*, id: 458}
+  TOIT:   {rank: B, id: 445}
+  TOSEM:  {rank: A*, id: 359}
+  TPDS:   {rank: A*, id: 459}
+  TSC:    {rank: A*, id: 411}
 
 # Elsevier Compendex Source List, 7 August 2026. Match published conference
 # papers by citation key, never by acronym alone. Prefer the exact edition
