@@ -35,6 +35,30 @@ class PaperListTest < Minitest::Test
     assert_equal %w[alpha beta fall unknown], @list.rows(bib).map { |paper| paper['key'] }
   end
 
+  def test_issue_date_moves_a_paper_to_its_new_year_and_position
+    settings = SETTINGS.merge('sort_months' => { 2026 => { 'moving' => 5 } })
+    list = PaperList.new(settings, SCHOLAR, Date.new(2026, 12, 15), VENUES)
+    filters = Object.new.extend(PaperListFilter)
+    other = article('other', 'month={July}, volume={3}')
+    rows_for = lambda do |year, fields|
+      moving = article('moving', fields).sub('year={2026}', "year={#{year}}")
+      list.rows(BibTeX.parse([moving, other].join("\n")))
+    end
+
+    accepted = rows_for.call(2026, 'status={accepted}')
+    assert_equal %w[moving other], accepted.map { |r| r['key'] }
+    assert_equal 5, accepted.first['month']
+    issued = rows_for.call(2026, 'doi={10.1234/test}, month={October}')
+    assert_equal %w[other moving], issued.map { |r| r['key'] }
+    assert_equal 10, issued.last['month']
+
+    online = rows_for.call(2028, 'doi={10.1234/test}')
+    assert_equal %w[other moving], online.map { |r| r['key'] }
+    assert_nil online.last['month']
+    assert_equal ['Year-2028'], filters.venue_tags(online.last).split.grep(/^Year-/)
+    assert_equal [[2028, 1], [2026, 1]], filters.venue_filters(online).find { |g| g['name'] == 'Year' }['options']
+  end
+
   def test_visible_venue_names_in_the_list
     rows = @list.rows(BibTeX.open(File.join(ROOT, '_bibliography/papers.bib')))
     source = File.read(File.join(ROOT, '_pages/paperlist.html'))

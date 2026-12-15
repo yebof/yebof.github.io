@@ -28,7 +28,8 @@ class PaperList
 
   def month_of(entry)
     text = entry[:month].to_s.strip
-    return @settings.fetch('months', {})[entry.key] if text.empty?
+    # A historical sort hint must not follow a paper into a different issue year.
+    return @settings.dig('sort_months', entry[:year].to_s.to_i, entry.key) if text.empty?
     return text.to_i if (1..12).cover?(text.to_i)
 
     Date::ABBR_MONTHNAMES.index(text[0, 3].capitalize)
@@ -59,13 +60,14 @@ class PaperList
     note = entry[:note].to_s
     return false if note.match?(/\b(under review|submitted|withdrawn|rejected)\b/i)
     return true if note.match?(/\A\s*(accepted|forthcoming|to appear|in press)\b/i)
-    return false if Date.new(year, month || 1) > @today
 
-    # A conference date or a preprint alone does not establish publication.
+    # An online publication can already have a DOI for a future issue.
     doi = entry[:doi].to_s
     return true if doi.start_with?('10.') && !doi.match?(PREPRINT)
 
     return true if %i[html url].any? { |field| entry[field].to_s.match?(PUBLICATION_LINK) && !entry[field].to_s.match?(PREPRINT) }
+    return false if Date.new(year, month || 1) > @today
+
     %i[pages volume].any? { |field| !entry[field].to_s.strip.empty? }
   end
 
@@ -170,6 +172,8 @@ module PaperListFilter
     site = @context.registers[:site]
     scholar = site.config.fetch('scholar')
     path = File.join(site.source, scholar.fetch('source'), scholar.fetch('bibliography'))
+    page = @context.registers[:page]
+    site.regenerator.add_dependency(site.in_source_dir(page['path']), path) if page && page['path']
     PaperList.new(settings, scholar, site.time.to_date, venues).rows(BibTeX.open(path))
   end
 end

@@ -109,35 +109,42 @@ journals:
   TPDS:   {index: SCIE, cas: 2, jcr: [Q1], id: DYQGxD}
   TSC:    {index: SCIE, cas: 2, jcr: [Q1], id: rzNw7r}
 
-# Missing months from publisher records and issue dates. BibTeX takes priority.
-months:
-  luo2026www: 4
-  arora2026defirisk: 5
-  li2026acisp: 7
-  sun2026tifs: 3
-  wu2026cybersecurity: 4
-  li2026tmc: 6
-  feng2025tdsc: 12
-  wuyan2025tdsc: 12
-  jia2025tifs: 11
-  qiaowei2025tifs: 10
-  li2025dspp: 10
-  ERINLE2025CN: 12
-  li2025tkde: 12
-  li2025jsa: 11
-  qiao2025ccs: 11
-  wu2025tifs: 8
-  sun2025tifs: 7
-  LI2025FGCS: 8
-  guo2025icws: 7
-  li2025icdcsw: 7
-  gu2025tmc: 10
-  luo2025piercing: 4 # FC 2025 conference date, https://fc25.ifca.ai/
-  xu2025autogov: 5
-  feng2024fgta: 12
-  fi17010007: 1
-  yield2022xu: 3
-  feng2022ubri: 11
-  "9908579": 11
-  feng2021botflowmon: 9
-  "10.1007/978-3-030-59621-7_6": 10
+# Sorting only when the BibTeX month is missing and the year still matches.
+# Set all new publication dates directly in the bibliography.
+sort_months:
+  2026:
+    luo2026www: 4
+    arora2026defirisk: 5
+    li2026acisp: 7
+    sun2026tifs: 3
+    wu2026cybersecurity: 4
+    li2026tmc: 6
+  2025:
+    feng2025tdsc: 12
+    wuyan2025tdsc: 12
+    jia2025tifs: 11
+    qiaowei2025tifs: 10
+    li2025dspp: 10
+    ERINLE2025CN: 12
+    li2025tkde: 12
+    li2025jsa: 11
+    qiao2025ccs: 11
+    wu2025tifs: 8
+    sun2025tifs: 7
+    LI2025FGCS: 8
+    guo2025icws: 7
+    li2025icdcsw: 7
+    gu2025tmc: 10
+    luo2025piercing: 4 # FC 2025 conference date, https://fc25.ifca.ai/
+    xu2025autogov: 5
+    feng2024fgta: 12
+    fi17010007: 1
+  2023:
+    yield2022xu: 3
+  2022:
+    feng2022ubri: 11
+    "9908579": 11
+  2021:
+    feng2021botflowmon: 9
+  2020:
+    "10.1007/978-3-030-59621-7_6": 10
