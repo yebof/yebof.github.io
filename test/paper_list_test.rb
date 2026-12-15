@@ -71,5 +71,28 @@ class PaperListTest < Minitest::Test
     assert_equal 'B', papers.fetch('guo2025icws')['rank']
     assert_equal 'A', papers.fetch('wu2026cuttingfuse')['rank']
     assert_nil papers.fetch('li2025icdcsw')['rank']
+    assert_nil papers.fetch('li2025icdcsw')['core']
+    assert_nil papers.fetch('feng2026rulesteward')['core']
+    assert_equal 'A*', papers.fetch('wu2026cuttingfuse').dig('core', 'rank')
+    assert_equal 'Australasian B', papers.fetch('li2026acisp').dig('core', 'rank')
+    assert_equal 'A*', papers.fetch('sun2025eliminatingbackdoors').dig('core', 'rank')
+    assert_equal 'ESCI', papers.fetch('wu2026cybersecurity').dig('journal', 'index')
+    assert_equal 3, papers.fetch('wu2026cybersecurity').dig('journal', 'cas')
+    assert_equal %w[Q1 Q2], papers.fetch('shi2026decentralized').dig('journal', 'jcr')
+    refute rows.any? { |paper| paper['core'] && paper['journal'] }
+  end
+
+  def test_ranking_counts_overlap_only_across_distinct_quartiles
+    rows = [
+      { 'journal' => { 'index' => 'SCIE', 'cas' => 2, 'jcr' => %w[Q1 Q1 Q2] } },
+      { 'core' => { 'rank' => 'A*' } },
+      {}
+    ]
+    groups = Object.new.extend(PaperListFilter).venue_filters(rows)
+    counts = groups.map { |group| [group['name'], group['options'].to_h] }.to_h
+    assert_equal({ 'Q1' => 1, 'Q2' => 1 }, counts['JCR'])
+    assert_equal({ 'A*' => 1 }, counts['CORE'])
+    assert_equal({ 'SCIE' => 1 }, counts['WoS'])
+    assert_equal({ 2 => 1 }, counts['CAS'])
   end
 end

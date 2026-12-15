@@ -10,6 +10,61 @@ ranks:
     B: [IWQoS, RAID, ICWS]
     C: [GLOBECOM, ASIACCS, ACISP, FC, PAM]
 
+# ICORE 2026. The id links to the matching conference in the CORE portal.
+# No parent conference ranks for workshops or unconfirmed joint tracks.
+core:
+  ACISP:      {rank: Australasian B, id: 212}
+  ACL:        {rank: A*, id: 196}
+  ASE:        {rank: A*, id: 279}
+  ASIACCS:    {rank: A, id: 61}
+  CCS:        {rank: A*, id: 12}
+  FC:         {rank: A, id: 533}
+  FSE:        {rank: A*, id: 52}
+  GLOBECOM:   {rank: B, id: 2030}
+  ICBC:       {rank: C, id: 2304}
+  ICSE:       {rank: A*, id: 1209}
+  ICWS:       {rank: A, id: 678}
+  ISSTA:      {rank: A, id: 1412}
+  IWQoS:      {rank: B, id: 717}
+  NDSS:       {rank: A*, id: 1840}
+  NeurIPS:    {rank: A*, id: 98}
+  RAID:       {rank: A, id: 1408}
+  USENIX SEC: {rank: A*, id: 1841}
+  WWW:        {rank: A*, id: 1548}
+
+# Journal snapshot. CAS major category (2025), WoS index and unique JIF
+# quartiles across all subjects (JCR 2026 release, 2025 data). IDs are
+# public AbleSci journal records. Do not substitute JCI or SJR quartiles.
+journals:
+  APEN:   {index: SCIE, cas: 1, jcr: [Q1], id: d5QZRD}
+  BCRA:   {index: ESCI, cas: 2, jcr: [Q1], id: 5jzKm5}
+  CJE:    {index: SCIE, cas: 3, jcr: [Q2], id: wDYVVr}
+  COMNET: {index: SCIE, cas: 3, jcr: [Q2], id: DXRRYp}
+  COMST:  {index: SCIE, cas: 1, jcr: [Q1], id: r8Lw0r}
+  CSUR:   {index: SCIE, cas: 1, jcr: [Q1], id: XDlLDL}
+  CYSE:   {index: ESCI, cas: 3, jcr: [Q2], id: 5jBxa5}
+  FGCS:   {index: SCIE, cas: 2, jcr: [Q1], id: 5j2x35}
+  FI:     {index: ESCI, cas: 4, jcr: [Q2], id: 529YYp}
+  IoTJ:   {index: SCIE, cas: 2, jcr: [Q1], id: rwxJ1p}
+  JSA:    {index: SCIE, cas: 3, jcr: [Q1], id: DMlax5}
+  JSAC:   {index: SCIE, cas: 1, jcr: [Q1], id: 5JqKGp}
+  MIR:    {index: ESCI, cas: 2, jcr: [Q1], id: 5deLLD}
+  SCIS:   {index: SCIE, cas: 1, jcr: [Q1], id: 52ayXp}
+  TDSC:   {index: SCIE, cas: 2, jcr: [Q1], id: rRl3K5}
+  TIFS:   {index: SCIE, cas: 1, jcr: [Q1], id: DaB1Xr}
+  TKDE:   {index: SCIE, cas: 1, jcr: [Q1], id: pB23Yp}
+  TMC:    {index: SCIE, cas: 1, jcr: [Q1], id: DXRA8p}
+  TNSM:   {index: SCIE, cas: 2, jcr: [Q1], id: 5ONvap}
+  TOIT:
+    index: SCIE
+    cas: 3
+    jcr: [Q1, Q2]
+    subjects: Q1 in Software Engineering, Q2 in Information Systems
+    id: ypnbpk
+  TOSEM:  {index: SCIE, cas: 1, jcr: [Q1], id: 85mnD9}
+  TPDS:   {index: SCIE, cas: 2, jcr: [Q1], id: DYQGxD}
+  TSC:    {index: SCIE, cas: 2, jcr: [Q1], id: rzNw7r}
+
 # Missing months from publisher records and issue dates. BibTeX takes priority.
 months:
   luo2026www: 4

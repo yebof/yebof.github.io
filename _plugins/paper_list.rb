@@ -79,8 +79,16 @@ class PaperList
     abbr = entry[:abbr].to_s.strip.sub(/\s+(?:20)?\d{2}(?:\s+BestPaper)?\z/i, '')
     ranks = @settings.fetch('ranks').fetch(entry.type.to_s)
     rank = ranks.find { |_, names| names.include?(abbr) }&.first
-    rank = 'B' if abbr == 'FSE' && venue.match?(/Fast Software Encryption/i)
-    rank = nil if venue.match?(/\bworkshops?\b/i)
+    if entry.type == :article
+      journal = @settings.dig('journals', abbr)
+    elsif abbr == 'FSE' && venue.match?(/Fast Software Encryption/i)
+      rank = 'B'
+      core = { 'rank' => 'B', 'id' => 1475 }
+    elsif venue.match?(/\bworkshops?\b/i)
+      rank = nil
+    else
+      core = @settings.dig('core', abbr)
+    end
     authors = entry.author.to_a.map do |author|
       name = { 'first' => author.first.to_s, 'last' => author.last.to_s }
       { 'name' => name.values.join(' ').strip, 'owner' => corresponding_author_key(name) == @owner }
@@ -94,6 +102,7 @@ class PaperList
       'date' => [Date::ABBR_MONTHNAMES[month || 0], year].compact.join(' '),
       'title' => entry[:title].to_s.delete('{}').gsub('\&', '&').strip, 'link' => link,
       'venue' => venue_name(venue, abbr), 'abbr' => abbr, 'rank' => rank,
+      'core' => core, 'journal' => journal,
       'authors' => authors, 'first' => co_first || authors.first&.fetch('owner'),
       'co_first' => co_first, 'corresponding' => corresponding
     }
@@ -101,6 +110,21 @@ class PaperList
 end
 
 module PaperListFilter
+  # Count a paper once per relevant quartile, even when several subjects share it.
+  def venue_filters(papers)
+    groups = {
+      'CORE' => papers.map { |p| p.dig('core', 'rank') },
+      'WoS' => papers.map { |p| p.dig('journal', 'index') },
+      'CAS' => papers.map { |p| p.dig('journal', 'cas') },
+      'JCR' => papers.flat_map { |p| Array(p.dig('journal', 'jcr')).uniq }
+    }
+    groups.map do |name, values|
+      counts = values.compact.group_by(&:itself).transform_values(&:size)
+      order = name == 'CORE' ? ['A*', 'A', 'B', 'C', 'Australasian B'] : counts.keys.sort
+      { 'name' => name, 'options' => (order & counts.keys).map { |value| [value, counts[value]] } }
+    end
+  end
+
   def listed_papers(settings)
     site = @context.registers[:site]
     scholar = site.config.fetch('scholar')

@@ -9,11 +9,16 @@
     tags: row.dataset.tags.split(/\s+/),
     text: row.textContent.toLowerCase()
   }));
-  const selected = { grade: new Set(), role: new Set() };
+  const journalGroups = ['WoS', 'CAS', 'JCR'];
+  const selected = { grade: new Set(), role: new Set(), CORE: new Set(), WoS: new Set(), CAS: new Set(), JCR: new Set() };
+  const extraLabel = root.querySelector('.venue-filters summary span');
+  const defaultLabel = extraLabel.textContent;
 
   function update() {
     const terms = search.value.toLowerCase().trim().split(/\s+/);
     const groups = Object.values(selected).filter(group => group.size);
+    const extra = ['CORE', ...journalGroups].flatMap(name => Array.from(selected[name]));
+    extraLabel.textContent = extra.length ? extra.map(tag => tag.replace(/-/g, ' ')).join(' · ') : defaultLabel;
     buttons.forEach(button => {
       const { group, filter } = button.dataset;
       const active = filter === 'all' ? !groups.length && !search.value.trim() : selected[group].has(filter);
@@ -36,6 +41,8 @@
       Object.values(selected).forEach(values => values.clear());
       search.value = '';
     } else {
+      if (group === 'CORE') journalGroups.forEach(name => selected[name].clear());
+      if (journalGroups.includes(group)) selected.CORE.clear();
       const values = selected[group];
       if (values.has(filter)) values.delete(filter);
       else values.add(filter);
