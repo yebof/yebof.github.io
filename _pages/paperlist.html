@@ -111,7 +111,7 @@ stylesheet: /assets/css/paperlist.css
               {% endif %}
               {% for rating in paper.core %}
                 {% if paper.kind == 'Journal' %}
-                  <a data-rating="CORE-{{ rating.rank | replace: '*', 'star' }}" href="https://portal.core.edu.au/jnl-ranks/{{ rating.id }}/" title="View CORE 2020 journal ranking (archived)">CORE {{ rating.rank }} (2020)</a>
+                  <a data-rating="CORE-{{ rating.rank | replace: '*', 'star' }}" href="https://portal.core.edu.au/jnl-ranks/{{ rating.id }}/" title="View CORE 2020 journal ranking (archived)">CORE {{ rating.rank }}</a>
                 {% else %}
                   <a data-rating="CORE-{{ rating.rank | replace: '*', 'star' | replace: ' ', '-' }}" href="https://portal.core.edu.au/conf-ranks/{{ rating.id }}/" title="View ICORE 2026 conference ranking">CORE {{ rating.rank }}{% if rating.member %} ({{ rating.member | escape }}){% endif %}</a>
                 {% endif %}

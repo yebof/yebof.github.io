@@ -68,6 +68,12 @@ class PaperListTest < Minitest::Test
       html = template.render!('paper' => paper, 'event' => VENUES[paper['venue_key']], 'journal' => paper['journal'], 'site' => site)
       names, _, badges = html.partition('<div class="paper-ranks">')
       text = names.gsub(/<[^>]+>/, '').split.join(' ')
+      if paper['kind'] == 'Journal'
+        paper['core'].each do |rating|
+          assert_includes badges, ">CORE #{rating['rank']}</a>"
+          assert_includes badges, "https://portal.core.edu.au/jnl-ranks/#{rating['id']}/"
+        end
+      end
       if paper['key'] == 'feng2026rulesteward'
         assert_includes text, 'NSS-SocialSec 2026 · Joint conference'
         assert_includes text, 'Network and System Security (NSS)'
