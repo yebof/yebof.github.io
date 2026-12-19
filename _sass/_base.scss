@@ -216,6 +216,33 @@ blockquote {
   }
 }
 
+@media screen {
+  .news-scroll {
+    height: 14rem;
+    overflow-y: auto;
+    margin-bottom: 1rem;
+    padding-right: .5rem;
+
+    .table {
+      margin-bottom: 0;
+    }
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: color-mix(in srgb, var(--global-text-color) 30%, transparent);
+      border-radius: 3px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--global-theme-color);
+      outline-offset: 2px;
+    }
+  }
+}
+
 .post-description {
   margin-bottom: 2rem;
   font-size: 0.875rem;
